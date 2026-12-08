@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Weekly Timetable</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #243047;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .header {
+            background: #243b72;
+            color: white;
+            padding: 28px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            margin: 0 0 10px;
+        }
+
+        .header p {
+            margin: 5px 0;
+            color: #e1e8ff;
+        }
+
+        .day-heading {
+            margin: 28px 0 12px;
+            font-size: 20px;
+        }
+
+        .session {
+            background: white;
+            padding: 20px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            border-left: 5px solid #4263eb;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .session h3 {
+            margin: 0 0 10px;
+        }
+
+        .session p {
+            margin: 7px 0;
+            color: #65718a;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #fff3cd;
+            color: #856404;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .empty {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            color: #65718a;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 25px;
+            color: #3455b4;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+        }
+
+        .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.stat-card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+}
+
+.stat-card h3 {
+    font-size: 14px;
+    color: #65718a;
+}
+
+.stat-card p {
+    font-size: 28px;
+    font-weight: bold;
+    color: #243b72;
+    margin: 10px 0;
+}
+
+@media (max-width: 700px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.complete-btn {
+    margin-top: 15px;
+    padding: 10px 18px;
+    background: #198754;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.complete-btn:hover {
+    background: #146c43;
+}
+
+.flash-message {
+    padding: 12px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+    background: #d1e7dd;
+    color: #0f5132;
+}
+
+.session-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+
+.session-actions form {
+    margin: 0;
+}
+
+.skip-btn {
+    padding: 10px 18px;
+    background: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.skip-btn:hover {
+    background: #b02a37;
+}
+
+.reschedule-btn {
+    padding: 10px 18px;
+    background: #0d6efd;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.reschedule-btn:hover {
+    background: #084298;
+}
+
+.auto-reschedule-section {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+}
+
+.auto-reschedule-section h3 {
+    margin-top: 0;
+    color: #243b72;
+}
+
+.auto-reschedule-section p {
+    color: #65718a;
+}
+
+.auto-reschedule-btn {
+    padding: 12px 20px;
+    background: #6f42c1;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.auto-reschedule-btn:hover {
+    background: #59359c;
+}
+
+/* Engagement Analysis Layout */
+.engagement-section {
+    grid-column: 1 / -1;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.engagement-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.engagement-grid .stat-card {
+    margin: 0;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .engagement-grid {
+        grid-template-columns: 1fr;
+    }
+}
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="flash-message {{ category }}">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endwith %}
+
+    <div class="header">
+        <h1>📚 My Weekly Study Timetable</h1>
+
+        <p>Welcome, {{ student[1] }}</p>
+
+        <p>
+            {{ today.strftime('%d %b %Y') }}
+            –
+            {{ last_day.strftime('%d %b %Y') }}
+        </p>
+    </div>
+    <div class="stats">
+
+    <div class="stat-card">
+        <h3>Total Sessions</h3>
+        <p>{{ total_sessions }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Completed</h3>
+        <p>{{ completed_sessions }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Pending</h3>
+        <p>{{ pending_sessions }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Weekly Progress</h3>
+        <p>{{ "%.1f"|format(weekly_progress) }}%</p>
+    </div>
+
+    <!-- Engagement Analysis -->
+<div class="section-card engagement-section">
+    <h2>📊 Engagement Analysis</h2>
+
+    <div class="engagement-grid">
+        <div class="stat-card">
+            <h3>Engagement Level</h3>
+            <p>{{ engagement.engagement_level }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Completion Rate</h3>
+            <p>{{ engagement.completion_rate }}%</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Missed Sessions</h3>
+            <p>{{ engagement.missed }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Consecutive Missed</h3>
+            <p>{{ engagement.consecutive_missed }}</p>
+        </div>
+    </div>
+
+    {% if engagement.engagement_level == "Insufficient Data" %}
+        <p>Not enough completed, skipped, or missed sessions to assess engagement reliably.</p>
+    {% elif engagement.engagement_level == "Low Engagement" %}
+        <p>⚠️ Your recent study activity is low. Consider following your timetable regularly.</p>
+    {% elif engagement.engagement_level == "Moderate Engagement" %}
+        <p>Keep improving your study consistency.</p>
+    {% else %}
+        <p>Great work! Keep maintaining your study routine.</p>
+    {% endif %}
+</div>
+    <div class="auto-reschedule-section">
+
+    <h3>🔄 Smart Timetable Adjustment</h3>
+
+    <p>
+        Automatically detect missed sessions and find
+        suitable replacement time slots.
+    </p>
+
+    <form method="POST"
+          action="{{ url_for(
+              'automatic_reschedule',
+              student_id=student[0]
+          ) }}"
+          onsubmit="return confirm('Detect and automatically reschedule missed sessions?');">
+
+        <button type="submit" class="auto-reschedule-btn">
+            🔄 Run Automatic Rescheduling
+        </button>
+
+    </form>
+
+</div>
+
+</div>
+
+    {% if sessions %}
+
+        {% set current_date = namespace(value='') %}
+
+        {% for session in sessions %}
+
+            {% if session[1] != current_date.value %}
+
+                {% set current_date.value = session[1] %}
+
+                <h2 class="day-heading">
+                    📅 {{ session[1] }}
+                </h2>
+
+            {% endif %}
+
+            <div class="session">
+
+                <h3>{{ session[6] }}</h3>
+
+                <p><strong>Subject:</strong> {{ session[7] }}</p>
+
+                <p>
+                    <strong>Time:</strong>
+                    {{ session[2] }} – {{ session[3] }}
+                </p>
+
+                <p>
+                    <strong>Duration:</strong>
+                    {{ session[4] }} minutes
+                </p>
+
+                <span class="status">
+                    {{ session[5] }}
+                </span>
+
+                {% if session[5] == 'Skipped' %}
+
+<div class="session-actions">
+
+    <form method="POST"
+          action="{{ url_for(
+              'reschedule_study_session',
+              student_id=student[0],
+              session_id=session[0]
+          ) }}">
+
+        <button type="submit" class="reschedule-btn">
+            🔄 Reschedule Now
+        </button>
+
+    </form>
+
+</div>
+
+{% endif %}
+               {% if session[5] in ['Pending', 'In Progress'] %}
+
+<div class="session-actions">
+
+    <!-- Complete Session -->
+    <form method="POST"
+          action="{{ url_for(
+              'complete_study_session',
+              student_id=student[0],
+              session_id=session[0]
+          ) }}">
+
+        <button type="submit" class="complete-btn">
+            ✓ Complete Session
+        </button>
+
+    </form>
+
+    <!-- Skip Session -->
+    <form method="POST"
+          action="{{ url_for(
+              'skip_study_session',
+              student_id=student[0],
+              session_id=session[0]
+          ) }}"
+          onsubmit="return confirm('Are you sure you want to skip this session?');">
+
+        <button type="submit" class="skip-btn">
+            ✕ Skip Session
+        </button>
+
+    </form>
+
+</div>
+
+{% endif %}
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty">
+            <h2>No Study Sessions Found</h2>
+            <p>Your timetable is currently empty.</p>
+        </div>
+
+    {% endif %}
+
+    <a class="back" href="/student/{{ student[0] }}/curriculum">
+        ← Back to My Curriculum
+    </a>
+
+</div>
+
+</body>
+</html>

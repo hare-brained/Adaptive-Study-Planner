@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Practice History</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            margin: 0;
+            padding: 25px;
+            color: #263238;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: auto;
+        }
+
+        .header {
+            background: #263b5e;
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .stat-card h2 {
+            color: #2563eb;
+            margin-bottom: 5px;
+        }
+
+        .table-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 14px;
+        }
+
+        th {
+            background: #eef2ff;
+            color: #263b5e;
+        }
+
+        .correct {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .incorrect {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 35px;
+            color: #64748b;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-top: 20px;
+            background: #2563eb;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+
+        .back-button:hover {
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Practice History</h1>
+        <p>Student: {{ student[1] }}</p>
+        <p>Review your previous practice attempts and performance.</p>
+    </div>
+
+
+    <!-- Performance Statistics -->
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <p>Total Attempts</p>
+            <h2>{{ total_attempts }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Correct Attempts</p>
+            <h2>{{ correct_attempts }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Accuracy</p>
+            <h2>{{ accuracy }}%</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Marks Obtained</p>
+            <h2>{{ marks_obtained }} / {{ total_marks }}</h2>
+        </div>
+
+    </div>
+
+
+    <!-- Attempt History -->
+
+    <div class="table-card">
+
+        <h2>Previous Attempts</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Subject</th>
+                        <th>Topic</th>
+                        <th>Problem</th>
+                        <th>Your Answer</th>
+                        <th>Correct Answer</th>
+                        <th>Result</th>
+                        <th>Marks</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for attempt in attempts %}
+
+                    <tr>
+
+                        <td>{{ attempt[7] }}</td>
+
+                        <td>{{ attempt[9] }}</td>
+
+                        <td>{{ attempt[8] }}</td>
+
+                        <td>{{ attempt[1] }}</td>
+
+                        <td>{{ attempt[2] }}</td>
+
+                        <td>{{ attempt[3] }}</td>
+
+                        <td>
+                            {% if attempt[4] %}
+                                <span class="correct">Correct</span>
+                            {% else %}
+                                <span class="incorrect">Incorrect</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ attempt[5] }} / {{ attempt[6] }}
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="8" class="empty">
+                            No practice attempts recorded yet.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <a href="{{ url_for(
+            'student_curriculum',
+            student_id=student[0]
+        ) }}" class="back-button">
+            Back to Curriculum
+        </a>
+
+    </div>
+
+</div>
+
+</body>
+</html>

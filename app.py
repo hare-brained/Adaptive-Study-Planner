@@ -1,13 +1,20 @@
-from flask import Flask, render_template, request, redirect, url_for, send_file, abort
+from algorithms.engagement_analyzer import analyze_engagement
+from flask import Flask, render_template, request, redirect, url_for, send_file, abort, flash
 import os
 import uuid
 from werkzeug.utils import secure_filename
 import pandas as pd
 import joblib
+from datetime import date, timedelta
 from database.db import get_connection
 from datetime import datetime
 from ml_engine.feature_extraction import extract_features
 from algorithms.prioritization import calculate_priority, get_priority_level
+from algorithms.timetable_generator import (
+    reschedule_session,
+    detect_missed_sessions,
+    auto_reschedule_missed_sessions
+)
 
 model = joblib.load(
     "ml_engine/logistic_regression_model.pkl"
@@ -19,6 +26,8 @@ from algorithms.prioritization import (
 )
 
 app = Flask(__name__)
+app.secret_key = "adaptive-study-planner-dev-key"
+
 # =====================================
 # LEARNING MATERIAL UPLOAD CONFIGURATION
 # =====================================
@@ -1203,7 +1212,208 @@ def manage_practice_problems():
     finally:
         connection.close() 
 
-        # =====================================
+
+# =====================================
+# STUDENT STUDY PREFERENCES
+# =====================================
+
+@app.route(
+    "/student/<int:student_id>/study-preferences",
+    methods=["GET", "POST"]
+)
+def study_preferences(student_id):
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        # Verify student
+        cursor.execute("""
+            SELECT student_id, name
+            FROM students
+            WHERE student_id = ?
+        """, (student_id,))
+
+        student = cursor.fetchone()
+
+        if not student:
+            abort(404)
+
+        message = ""
+
+        if request.method == "POST":
+
+            try:
+                max_daily_minutes = int(
+                    request.form.get("max_daily_minutes", 180)
+                )
+
+                preferred_session_minutes = int(
+                    request.form.get("preferred_session_minutes", 45)
+                )
+
+                break_minutes = int(
+                    request.form.get("break_minutes", 10)
+                )
+
+                reminder_enabled = int(
+                    request.form.get("reminder_enabled", 1)
+                )
+
+                reminder_minutes_before = int(
+                    request.form.get("reminder_minutes_before", 15)
+                )
+
+                if not 30 <= max_daily_minutes <= 720:
+                    raise ValueError("Daily study time must be 30–720 minutes.")
+
+                if not 15 <= preferred_session_minutes <= 180:
+                    raise ValueError("Session duration must be 15–180 minutes.")
+
+                if not 0 <= break_minutes <= 60:
+                    raise ValueError("Break duration must be 0–60 minutes.")
+
+                if reminder_enabled not in [0, 1]:
+                    raise ValueError("Invalid reminder setting.")
+
+                if not 0 <= reminder_minutes_before <= 120:
+                    raise ValueError("Reminder time must be 0–120 minutes.")
+
+                # Save preferences
+                cursor.execute("""
+                    INSERT INTO student_study_preferences (
+                        student_id,
+                        max_daily_minutes,
+                        preferred_session_minutes,
+                        break_minutes,
+                        reminder_enabled,
+                        reminder_minutes_before
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?)
+
+                    ON CONFLICT(student_id)
+                    DO UPDATE SET
+                        max_daily_minutes = excluded.max_daily_minutes,
+                        preferred_session_minutes = excluded.preferred_session_minutes,
+                        break_minutes = excluded.break_minutes,
+                        reminder_enabled = excluded.reminder_enabled,
+                        reminder_minutes_before = excluded.reminder_minutes_before
+                """, (
+                    student_id,
+                    max_daily_minutes,
+                    preferred_session_minutes,
+                    break_minutes,
+                    reminder_enabled,
+                    reminder_minutes_before
+                ))
+
+                # Save weekly availability
+                days = [
+                    "Monday", "Tuesday", "Wednesday",
+                    "Thursday", "Friday", "Saturday", "Sunday"
+                ]
+
+                availability = []
+
+                for day in days:
+
+                    start_time = request.form.get(
+                        f"start_{day}", ""
+                    ).strip()
+
+                    end_time = request.form.get(
+                        f"end_{day}", ""
+                    ).strip()
+
+                    if not start_time and not end_time:
+                        continue
+
+                    if not start_time or not end_time:
+                        raise ValueError(
+                            f"Please enter both times for {day}."
+                        )
+
+                    if start_time >= end_time:
+                        raise ValueError(
+                            f"End time must be after start time on {day}."
+                        )
+
+                    availability.append((
+                        student_id,
+                        day,
+                        start_time,
+                        end_time
+                    ))
+
+                cursor.execute("""
+                    DELETE FROM student_availability
+                    WHERE student_id = ?
+                """, (student_id,))
+
+                cursor.executemany("""
+                    INSERT INTO student_availability (
+                        student_id,
+                        day_of_week,
+                        start_time,
+                        end_time
+                    )
+                    VALUES (?, ?, ?, ?)
+                """, availability)
+
+                connection.commit()
+
+                message = "Study preferences saved successfully!"
+
+            except ValueError as error:
+                connection.rollback()
+                message = str(error)
+
+        # Retrieve saved preferences
+        cursor.execute("""
+            SELECT
+                max_daily_minutes,
+                preferred_session_minutes,
+                break_minutes,
+                reminder_enabled,
+                reminder_minutes_before
+            FROM student_study_preferences
+            WHERE student_id = ?
+        """, (student_id,))
+
+        preferences = cursor.fetchone()
+
+        if not preferences:
+            preferences = (180, 45, 10, 1, 15)
+
+        # Retrieve saved availability
+        cursor.execute("""
+            SELECT day_of_week, start_time, end_time
+            FROM student_availability
+            WHERE student_id = ?
+        """, (student_id,))
+
+        availability_rows = cursor.fetchall()
+
+        availability = {
+            row[0]: {
+                "start": row[1],
+                "end": row[2]
+            }
+            for row in availability_rows
+        }
+
+        return render_template(
+            "study_preferences.html",
+            student=student,
+            preferences=preferences,
+            availability=availability,
+            message=message
+        )
+
+    finally:
+        connection.close()
+# =====================================
 # STUDENT INTERACTIVE PRACTICE
 # =====================================
 
@@ -1218,7 +1428,7 @@ def student_practice(student_id, curriculum_topic_id):
     try:
         cursor = connection.cursor()
 
-        # Verify that this topic belongs to the student
+        # Verify topic ownership
         cursor.execute("""
             SELECT t.topic_id, t.topic_name, s.subject_name
             FROM topics t
@@ -1263,6 +1473,7 @@ def student_practice(student_id, curriculum_topic_id):
                 is_correct = False
 
                 if problem[1] == "NUMERIC":
+
                     try:
                         student_answer = float(submitted_answer)
                         correct_answer = float(problem[2])
@@ -1284,6 +1495,7 @@ def student_practice(student_id, curriculum_topic_id):
                     )
 
                 if not message:
+
                     marks_obtained = problem[6] if is_correct else 0
 
                     cursor.execute("""
@@ -1314,8 +1526,31 @@ def student_practice(student_id, curriculum_topic_id):
                         "total_marks": problem[6]
                     }
 
-        # Retrieve all practice problems for this topic
-        cursor.execute("""
+        # =====================================
+        # DIFFICULTY AND PRACTICE MODE FILTERING
+        # =====================================
+
+        selected_difficulty = request.args.get(
+            "difficulty", "ALL"
+        )
+
+        practice_mode = request.args.get("mode", "ALL")
+
+        if selected_difficulty not in [
+            "ALL", "EASY", "MEDIUM", "HARD"
+        ]:
+            selected_difficulty = "ALL"
+
+        if practice_mode not in ["ALL", "INCORRECT"]:
+            practice_mode = "ALL"
+
+        difficulty_conditions = {
+            "EASY": (1, 2),
+            "MEDIUM": (3, 3),
+            "HARD": (4, 5)
+        }
+
+        query = """
             SELECT
                 problem_id,
                 title,
@@ -1325,12 +1560,51 @@ def student_practice(student_id, curriculum_topic_id):
                 marks
             FROM practice_problems
             WHERE curriculum_topic_id = ?
-            ORDER BY difficulty, problem_id
-        """, (curriculum_topic_id,))
+        """
 
+        params = [curriculum_topic_id]
+
+        # Apply difficulty filter
+        if selected_difficulty != "ALL":
+
+            minimum, maximum = difficulty_conditions[
+                selected_difficulty
+            ]
+
+            query += " AND difficulty BETWEEN ? AND ?"
+
+            params.extend([minimum, maximum])
+
+                # Show questions whose latest attempt was incorrect
+        if practice_mode == "INCORRECT":
+
+            query += """
+                AND EXISTS (
+                    SELECT 1
+                    FROM practice_attempts pa
+                    WHERE pa.problem_id = practice_problems.problem_id
+                      AND pa.student_id = ?
+                      AND pa.attempt_id = (
+                          SELECT MAX(pa2.attempt_id)
+                          FROM practice_attempts pa2
+                          WHERE pa2.problem_id = pa.problem_id
+                            AND pa2.student_id = pa.student_id
+                      )
+                      AND pa.is_correct = 0
+                )
+            """
+
+            params.append(student_id)
+
+        # Execute query for all practice modes
+        query += " ORDER BY difficulty, problem_id"
+
+        cursor.execute(query, params)
         problems = cursor.fetchall()
+        # =====================================
+        # RETRIEVE PRACTICE STATISTICS
+        # =====================================
 
-        # Retrieve student's practice history
         cursor.execute("""
             SELECT
                 COUNT(*),
@@ -1360,11 +1634,195 @@ def student_practice(student_id, curriculum_topic_id):
             problems=problems,
             result=result,
             message=message,
-            practice_stats=practice_stats
+            practice_stats=practice_stats,
+            selected_difficulty=selected_difficulty,
+            practice_mode=practice_mode
         )
 
     finally:
-        connection.close()     
+        connection.close()
+
+
+        # =====================================
+# STUDENT PRACTICE HISTORY
+# =====================================
+
+@app.route("/student/<int:student_id>/practice-history")
+def practice_history(student_id):
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        # Verify student
+        cursor.execute("""
+            SELECT student_id, name
+            FROM students
+            WHERE student_id = ?
+        """, (student_id,))
+
+        student = cursor.fetchone()
+
+        if not student:
+            abort(404)
+
+        # Retrieve practice attempts
+        cursor.execute("""
+            SELECT
+                pa.attempt_id,
+                pp.title,
+                pa.submitted_answer,
+                pp.expected_answer,
+                pa.is_correct,
+                pa.marks_obtained,
+                pp.marks,
+                pa.attempt_date,
+                ct.topic_name,
+                cs.subject_name
+            FROM practice_attempts pa
+            JOIN practice_problems pp
+                ON pa.problem_id = pp.problem_id
+            JOIN curriculum_topics ct
+                ON pp.curriculum_topic_id =
+                   ct.curriculum_topic_id
+            JOIN curriculum_subjects cs
+                ON ct.curriculum_subject_id =
+                   cs.curriculum_subject_id
+            WHERE pa.student_id = ?
+            ORDER BY pa.attempt_date DESC
+        """, (student_id,))
+
+        attempts = cursor.fetchall()
+
+        # Calculate statistics
+        total_attempts = len(attempts)
+
+        correct_attempts = sum(
+            attempt[4] for attempt in attempts
+        )
+
+        total_marks = sum(
+            attempt[6] for attempt in attempts
+        )
+
+        marks_obtained = sum(
+            attempt[5] for attempt in attempts
+        )
+
+        accuracy = (
+            (correct_attempts / total_attempts) * 100
+            if total_attempts > 0 else 0
+        )
+
+        return render_template(
+            "practice_history.html",
+            student=student,
+            attempts=attempts,
+            total_attempts=total_attempts,
+            correct_attempts=correct_attempts,
+            marks_obtained=marks_obtained,
+            total_marks=total_marks,
+            accuracy=round(accuracy, 2)
+        )
+
+    finally:
+        connection.close()   
+
+
+        # =====================================
+# TOPIC-WISE PRACTICE PERFORMANCE
+# =====================================
+
+@app.route("/student/<int:student_id>/practice-analysis")
+def practice_analysis(student_id):
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            SELECT student_id, name
+            FROM students
+            WHERE student_id = ?
+        """, (student_id,))
+
+        student = cursor.fetchone()
+
+        if not student:
+            abort(404)
+
+        cursor.execute("""
+            SELECT
+                ct.curriculum_topic_id,
+                ct.topic_name,
+                cs.subject_name,
+                COUNT(pa.attempt_id),
+                SUM(CASE WHEN pa.is_correct = 1 THEN 1 ELSE 0 END),
+                SUM(CASE WHEN pa.is_correct = 0 THEN 1 ELSE 0 END),
+                COALESCE(SUM(pa.marks_obtained), 0)
+            FROM topics t
+            JOIN subjects s
+                ON t.subject_id = s.subject_id
+            JOIN curriculum_topics ct
+                ON t.curriculum_topic_id = ct.curriculum_topic_id
+            JOIN curriculum_subjects cs
+                ON ct.curriculum_subject_id = cs.curriculum_subject_id
+            LEFT JOIN practice_problems pp
+                ON ct.curriculum_topic_id = pp.curriculum_topic_id
+            LEFT JOIN practice_attempts pa
+                ON pp.problem_id = pa.problem_id
+                AND pa.student_id = ?
+            WHERE s.student_id = ?
+            GROUP BY ct.curriculum_topic_id
+            ORDER BY cs.subject_name, ct.topic_name
+        """, (student_id, student_id))
+
+        rows = cursor.fetchall()
+
+        topics = []
+
+        for row in rows:
+
+            total = row[3] or 0
+            correct = row[4] or 0
+            incorrect = row[5] or 0
+
+            accuracy = (
+                (correct / total) * 100
+                if total > 0 else 0
+            )
+
+            if total == 0:
+                level = "Not Attempted"
+            elif accuracy >= 75:
+                level = "Strong"
+            elif accuracy >= 50:
+                level = "Average"
+            else:
+                level = "Needs Improvement"
+
+            topics.append({
+                "topic_id": row[0],
+                "topic_name": row[1],
+                "subject_name": row[2],
+                "total_attempts": total,
+                "correct": correct,
+                "incorrect": incorrect,
+                "marks": row[6],
+                "accuracy": round(accuracy, 2),
+                "level": level
+            })
+
+        return render_template(
+            "practice_analysis.html",
+            student=student,
+            topics=topics
+        )
+
+    finally:
+        connection.close() 
 # =====================================
 # TOPIC MANAGEMENT
 # =====================================
@@ -2223,6 +2681,207 @@ def prediction_history(student_id):
 
     finally:
         connection.close()
+
+        # ==========================================
+# STUDENT WEEKLY TIMETABLE
+# ==========================================
+
+@app.route("/student/<int:student_id>/timetable")
+def student_timetable(student_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT student_id, name
+        FROM students
+        WHERE student_id = ?
+    """, (student_id,))
+
+    student = cursor.fetchone()
+
+    if not student:
+        connection.close()
+        return "Student not found", 404
+
+    today = date.today()
+    last_day = today + timedelta(days=6)
+
+    cursor.execute("""
+        SELECT
+            ss.session_id,
+            ss.scheduled_date,
+            ss.start_time,
+            ss.end_time,
+            ss.duration_minutes,
+            ss.status,
+            t.topic_name,
+            s.subject_name
+        FROM study_sessions ss
+        JOIN topics t ON ss.topic_id = t.topic_id
+        JOIN subjects s ON t.subject_id = s.subject_id
+        WHERE ss.student_id = ?
+          AND ss.scheduled_date BETWEEN ? AND ?
+        ORDER BY ss.scheduled_date, ss.start_time
+    """, (student_id, today, last_day))
+
+    sessions = cursor.fetchall()
+    # Get student engagement analysis
+    engagement = analyze_engagement(student_id)
+    total_sessions = len(sessions)
+
+    completed_sessions = sum(
+        1 for session in sessions
+        if session[5] and session[5].lower() == "completed"
+    )
+
+    pending_sessions = sum(
+        1 for session in sessions
+        if session[5] and session[5].lower() in ("pending", "in progress")
+    )
+
+    weekly_progress = (
+        (completed_sessions / total_sessions) * 100
+        if total_sessions > 0 else 0
+    )
+
+    connection.close()
+
+    return render_template(
+        "student_timetable.html",
+        student=student,
+        sessions=sessions,
+        today=today,
+        last_day=last_day,
+        total_sessions=total_sessions,
+        completed_sessions=completed_sessions,
+        pending_sessions=pending_sessions,
+        weekly_progress=weekly_progress,
+        engagement=engagement
+    )
+
+# ==========================================
+# COMPLETE STUDY SESSION
+# ==========================================
+
+@app.route(
+    "/student/<int:student_id>/session/<int:session_id>/complete",
+    methods=["POST"]
+)
+def complete_study_session(student_id, session_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        UPDATE study_sessions
+        SET status = 'Completed',
+            completed_at = CURRENT_TIMESTAMP
+        WHERE session_id = ?
+          AND student_id = ?
+          AND status IN ('Pending', 'In Progress')
+    """, (session_id, student_id))
+
+    updated = cursor.rowcount
+
+    connection.commit()
+    connection.close()
+
+    if updated:
+        flash("Study session completed successfully!", "success")
+    else:
+        flash("Session could not be completed.", "error")
+
+    return redirect(
+        url_for("student_timetable", student_id=student_id)
+    )
+# ==========================================
+# SKIP STUDY SESSION
+# ==========================================
+
+@app.route(
+    "/student/<int:student_id>/session/<int:session_id>/skip",
+    methods=["POST"]
+)
+def skip_study_session(student_id, session_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        UPDATE study_sessions
+        SET status = 'Skipped'
+        WHERE session_id = ?
+          AND student_id = ?
+          AND status IN ('Pending', 'In Progress')
+    """, (session_id, student_id))
+
+    updated = cursor.rowcount
+
+    connection.commit()
+    connection.close()
+
+    if updated:
+        flash("Study session marked as skipped.", "success")
+    else:
+        flash("Session could not be skipped.", "error")
+
+    return redirect(
+        url_for("student_timetable", student_id=student_id)
+    )
+
+# ==========================================
+# RESCHEDULE STUDY SESSION
+# ==========================================
+
+@app.route(
+    "/student/<int:student_id>/session/<int:session_id>/reschedule",
+    methods=["POST"]
+)
+def reschedule_study_session(student_id, session_id):
+
+    success, message = reschedule_session(
+        student_id,
+        session_id
+    )
+
+    if success:
+        flash(message, "success")
+    else:
+        flash(message, "error")
+
+    return redirect(
+        url_for("student_timetable", student_id=student_id)
+    )
+
+# ==========================================
+# AUTOMATIC MISSED SESSION RESCHEDULING
+# ==========================================
+
+@app.route(
+    "/student/<int:student_id>/auto-reschedule",
+    methods=["POST"]
+)
+def automatic_reschedule(student_id):
+
+    # Step 1: Detect missed sessions
+    missed_count = detect_missed_sessions(student_id)
+
+    # Step 2: Reschedule missed sessions
+    result = auto_reschedule_missed_sessions(student_id)
+
+    message = (
+        f"Newly detected: {missed_count}. "
+        f"Successfully rescheduled: {result['rescheduled']}. "
+        f"Could not reschedule: {result['failed']}."
+    )
+
+    flash(message, "success" if result["failed"] == 0 else "error")
+
+    return redirect(
+        url_for("student_timetable", student_id=student_id)
+    )
+
 
 if __name__ == "__main__":
     app.run(debug=True)

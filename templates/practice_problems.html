@@ -259,6 +259,61 @@
 
     <h2>Available Practice Problems</h2>
 
+   <div style="background:white; padding:18px; border-radius:10px; margin-bottom:20px;">
+
+    <form method="GET">
+
+        <label><strong>Filter by Difficulty:</strong></label>
+
+        <select name="difficulty"
+                onchange="this.form.submit()"
+                style="padding:10px; margin-top:10px; border-radius:6px;">
+
+            <option value="ALL"
+                {% if selected_difficulty == "ALL" %}selected{% endif %}>
+                All Difficulties
+            </option>
+
+            <option value="EASY"
+                {% if selected_difficulty == "EASY" %}selected{% endif %}>
+                Easy (1–2)
+            </option>
+
+            <option value="MEDIUM"
+                {% if selected_difficulty == "MEDIUM" %}selected{% endif %}>
+                Medium (3)
+            </option>
+
+            <option value="HARD"
+                {% if selected_difficulty == "HARD" %}selected{% endif %}>
+                Hard (4–5)
+            </option>
+
+        </select>
+
+        <br><br>
+
+        <label><strong>Practice Mode:</strong></label>
+
+        <select name="mode"
+                onchange="this.form.submit()"
+                style="padding:10px; margin-top:10px; border-radius:6px;">
+
+            <option value="ALL"
+                {% if practice_mode == "ALL" %}selected{% endif %}>
+                All Questions
+            </option>
+
+            <option value="INCORRECT"
+                {% if practice_mode == "INCORRECT" %}selected{% endif %}>
+                Retry Incorrect Questions
+            </option>
+
+        </select>
+
+    </form>
+
+</div>
     {% if problems %}
 
         {% for problem in problems %}
@@ -311,8 +366,8 @@
     {% else %}
 
         <div class="empty">
-            <h3>No Practice Problems Available</h3>
-            <p>Practice problems have not been added for this topic yet.</p>
+            <h3>No questions match your selected filters.</h3>
+            <p>Try changing the difficulty or practice mode.</p>
         </div>
 
     {% endif %}

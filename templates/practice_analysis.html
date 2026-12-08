@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practice Performance Analysis</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 25px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            background: linear-gradient(120deg, #172554, #2563eb);
+            color: white;
+            padding: 28px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            margin-top: 0;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #0000000a;
+        }
+
+        .summary-card p {
+            color: #64748b;
+        }
+
+        .summary-card h2 {
+            color: #2563eb;
+            margin-top: 10px;
+        }
+
+        .table-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            overflow-x: auto;
+            box-shadow: 0 2px 8px #0000000a;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        th {
+            background: #eff6ff;
+            color: #1e3a8a;
+        }
+
+        .badge {
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .strong {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .average {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .weak {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .not-attempted {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .progress-track {
+            background: #e2e8f0;
+            height: 9px;
+            border-radius: 20px;
+            overflow: hidden;
+            min-width: 100px;
+        }
+
+        .progress-fill {
+            background: #2563eb;
+            height: 100%;
+        }
+
+        .back-btn {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 7px;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>📊 Practice Performance Analysis</h1>
+        <p>Student: {{ student[1] }}</p>
+        <p>Analyse your understanding and identify topics that need improvement.</p>
+    </div>
+
+
+    <div class="summary">
+
+        <div class="summary-card">
+            <p>Total Topics</p>
+            <h2>{{ topics|length }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <p>Attempted Topics</p>
+            <h2>{{ topics|selectattr('total_attempts', 'gt', 0)|list|length }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <p>Strong Topics</p>
+            <h2>{{ topics|selectattr('level', 'equalto', 'Strong')|list|length }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <p>Topics Needing Improvement</p>
+            <h2>{{ topics|selectattr('level', 'equalto', 'Needs Improvement')|list|length }}</h2>
+        </div>
+
+    </div>
+
+
+    <div class="table-card">
+
+        <h2>Topic-wise Performance</h2>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Topic</th>
+                    <th>Attempts</th>
+                    <th>Correct</th>
+                    <th>Incorrect</th>
+                    <th>Accuracy</th>
+                    <th>Performance</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for topic in topics %}
+
+                <tr>
+
+                    <td>{{ topic.subject_name }}</td>
+
+                    <td>{{ topic.topic_name }}</td>
+
+                    <td>{{ topic.total_attempts }}</td>
+
+                    <td>{{ topic.correct }}</td>
+
+                    <td>{{ topic.incorrect }}</td>
+
+                    <td>
+                        <strong>{{ topic.accuracy }}%</strong>
+
+                        <div class="progress-track">
+                            <div class="progress-fill"
+                                 style="width: {{ topic.accuracy }}%">
+                            </div>
+                        </div>
+                    </td>
+
+                    <td>
+
+                        {% if topic.level == "Strong" %}
+
+                            <span class="badge strong">
+                                Strong
+                            </span>
+
+                        {% elif topic.level == "Average" %}
+
+                            <span class="badge average">
+                                Average
+                            </span>
+
+                        {% elif topic.level == "Needs Improvement" %}
+
+                            <span class="badge weak">
+                                Needs Improvement
+                            </span>
+
+                        {% else %}
+
+                            <span class="badge not-attempted">
+                                Not Attempted
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="7" class="empty">
+                        No curriculum topics available.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        <a href="{{ url_for(
+            'student_curriculum',
+            student_id=student[0]
+        ) }}" class="back-btn">
+            ← Back to Curriculum
+        </a>
+
+    </div>
+
+</div>
+
+</body>
+</html>
