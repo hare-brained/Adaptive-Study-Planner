@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Take Quiz | Adaptive Study Planner</title>
+
+    <style>
+        * { box-sizing: border-box; font-family: Arial, sans-serif; }
+
+        body {
+            margin: 0;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        nav {
+            background: #172554;
+            color: white;
+            padding: 18px 6%;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .question {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 20px 0;
+        }
+
+        .option {
+            display: block;
+            padding: 12px;
+            margin: 8px 0;
+            background: #f8fafc;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .option input {
+            margin-right: 10px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 13px 22px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .error { color: #dc2626; }
+
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <h2>📚 Adaptive Study Planner</h2>
+</nav>
+
+<div class="container">
+
+    <div class="card">
+
+        <h1>Topic Quiz</h1>
+
+        <p>Student: <strong>{{ topic[3] }}</strong></p>
+        <p>Subject: <strong>{{ topic[2] }}</strong></p>
+        <p>Topic: <strong>{{ topic[1] }}</strong></p>
+
+        <p>Total Questions: {{ questions|length }}</p>
+
+    </div>
+
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <form method="POST">
+
+        {% for question in questions %}
+
+        <div class="card question">
+
+            <h3>{{ loop.index }}. {{ question[1] }}</h3>
+
+            <label class="option">
+                <input type="radio"
+                       name="question_{{ question[0] }}"
+                       value="A">
+                A. {{ question[2] }}
+            </label>
+
+            <label class="option">
+                <input type="radio"
+                       name="question_{{ question[0] }}"
+                       value="B">
+                B. {{ question[3] }}
+            </label>
+
+            <label class="option">
+                <input type="radio"
+                       name="question_{{ question[0] }}"
+                       value="C">
+                C. {{ question[4] }}
+            </label>
+
+            <label class="option">
+                <input type="radio"
+                       name="question_{{ question[0] }}"
+                       value="D">
+                D. {{ question[5] }}
+            </label>
+
+        </div>
+
+        {% endfor %}
+
+        <button type="submit">Submit Quiz</button>
+
+    </form>
+
+</div>
+
+</body>
+</html>

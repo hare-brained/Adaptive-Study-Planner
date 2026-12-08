@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Subjects</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        nav {
+            background: #172554;
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 15px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            margin: 12px 0;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .subject {
+            padding: 17px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .subject a {
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .message {
+            color: #166534;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <h2>📚 Adaptive Study Planner</h2>
+    <div>
+        <a href="/">Dashboard</a>
+        <a href="/students">Students</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <h1>Manage Subjects</h1>
+
+    <p>
+        Student: <strong>{{ student[1] }}</strong>
+        | Branch: {{ student[2]|upper }}
+        | Semester: {{ student[3] }}
+    </p>
+
+    <div class="card">
+
+        <h2>Add New Subject</h2>
+
+        {% if message %}
+            <p class="message">{{ message }}</p>
+        {% endif %}
+
+        <form method="POST">
+
+            <input
+                type="text"
+                name="subject_name"
+                placeholder="Enter subject name"
+                maxlength="150"
+                required>
+
+            <button type="submit">Add Subject</button>
+
+        </form>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Subjects</h2>
+
+        {% if subjects %}
+
+            {% for subject in subjects %}
+
+                <div class="subject">
+
+                    <strong>{{ subject[1] }}</strong>
+
+                    <a href="{{ url_for('manage_topics', subject_id=subject[0]) }}">
+                        Manage Topics →
+                    </a>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No subjects added yet.</p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Manage Questions | Adaptive Study Planner</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        nav {
+            background: #172554;
+            color: white;
+            padding: 20px 6%;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 28px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 13px;
+            margin-bottom: 18px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+        }
+
+        textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 13px 22px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .question {
+            padding: 18px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .option {
+            margin: 8px 0;
+            color: #475569;
+        }
+
+        .correct {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .message {
+            color: #dc2626;
+            margin-bottom: 15px;
+        }
+
+        .back {
+            color: #2563eb;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <h2>📚 Adaptive Study Planner</h2>
+</nav>
+
+<div class="container">
+
+    <h1>Question Management</h1>
+
+    <p>
+        Student: <strong>{{ topic[3] }}</strong><br>
+        Subject: <strong>{{ topic[2] }}</strong><br>
+        Topic: <strong>{{ topic[1] }}</strong>
+    </p>
+
+    <div class="card">
+
+        <h2>Add New Question</h2>
+
+        {% if message %}
+            <p class="message">{{ message }}</p>
+        {% endif %}
+
+        <form method="POST">
+
+            <label>Question</label>
+            <textarea name="question_text"
+                      placeholder="Enter your question"
+                      required></textarea>
+
+            <label>Option A</label>
+            <input type="text" name="option_a" required>
+
+            <label>Option B</label>
+            <input type="text" name="option_b" required>
+
+            <label>Option C</label>
+            <input type="text" name="option_c" required>
+
+            <label>Option D</label>
+            <input type="text" name="option_d" required>
+
+            <label>Correct Answer</label>
+            <select name="correct_option" required>
+                <option value="">Select correct answer</option>
+                <option value="A">Option A</option>
+                <option value="B">Option B</option>
+                <option value="C">Option C</option>
+                <option value="D">Option D</option>
+            </select>
+
+            <label>Explanation (Optional)</label>
+            <textarea name="explanation"
+                      placeholder="Explain why this answer is correct"></textarea>
+
+            <button type="submit">Save Question</button>
+
+        </form>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Existing Questions ({{ questions|length }})</h2>
+
+        {% if questions %}
+
+            {% for question in questions %}
+
+                <div class="question">
+
+                    <h3>{{ loop.index }}. {{ question[1] }}</h3>
+
+                    <div class="option">A. {{ question[2] }}</div>
+                    <div class="option">B. {{ question[3] }}</div>
+                    <div class="option">C. {{ question[4] }}</div>
+                    <div class="option">D. {{ question[5] }}</div>
+
+                    <p class="correct">
+                        Correct Answer: {{ question[6] }}
+                    </p>
+
+                    {% if question[7] %}
+                        <p>Explanation: {{ question[7] }}</p>
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No questions added yet.</p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Learning Materials | Adaptive Study Planner</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .navbar {
+            background: #172554;
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .navbar h2 {
+            font-size: 21px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .heading {
+            margin-bottom: 25px;
+        }
+
+        .heading h1 {
+            margin-bottom: 8px;
+        }
+
+        .heading p {
+            color: #64748b;
+        }
+
+        .card {
+            background: white;
+            padding: 28px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #0000000a;
+        }
+
+        .card h2 {
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 9px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 14px;
+            background: white;
+        }
+
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .hint {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 7px;
+        }
+
+        .btn {
+            background: #2563eb;
+            color: white;
+            padding: 12px 19px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background: #1d4ed8;
+        }
+
+        .message {
+            background: #dcfce7;
+            color: #166534;
+            padding: 14px;
+            border-radius: 7px;
+            margin-bottom: 20px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+
+        th {
+            background: #eff6ff;
+            color: #1e40af;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 9px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .delete-btn {
+            background: #dc2626;
+            color: white;
+            padding: 7px 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .delete-btn:hover {
+            background: #b91c1c;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        @media(max-width: 700px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: auto;
+            }
+
+            .card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+
+    <h2>📚 Adaptive Study Planner</h2>
+
+    <div class="nav-links">
+        <a href="/">Dashboard</a>
+        <a href="/students">Students</a>
+        <a href="/admin/learning-materials">Learning Materials</a>
+    </div>
+
+</nav>
+
+<main class="container">
+
+    <div class="heading">
+        <h1>Learning Materials Management</h1>
+        <p>Upload and organize educational resources for curriculum topics.</p>
+    </div>
+
+    <section class="card">
+
+        <h2>+ Add Learning Material</h2>
+
+        {% if message %}
+            <div class="message">{{ message }}</div>
+        {% endif %}
+
+        <form method="POST"
+              enctype="multipart/form-data">
+
+            <div class="form-grid">
+
+                <div class="form-group full-width">
+
+                    <label for="curriculum_topic_id">
+                        Select Subject and Topic
+                    </label>
+
+                    <select id="curriculum_topic_id"
+                            name="curriculum_topic_id"
+                            required>
+
+                        <option value="">Select curriculum topic</option>
+
+                        {% for topic in curriculum_topics %}
+
+                            <option value="{{ topic[0] }}">
+                                {{ topic[1] }} - {{ topic[2] }}
+                                | Module {{ topic[3] }}
+                                | {{ topic[4] }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="title">Material Title</label>
+
+                    <input type="text"
+                           id="title"
+                           name="title"
+                           maxlength="200"
+                           placeholder="Enter material title"
+                           required>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="material_type">Material Type</label>
+
+                    <select id="material_type"
+                            name="material_type"
+                            required>
+
+                        <option value="">Select type</option>
+                        <option value="PDF">PDF Notes</option>
+                        <option value="PPT">PPT Slides</option>
+                        <option value="VIDEO">Video</option>
+                        <option value="NOTES">Text Notes</option>
+                        <option value="QUESTION">Important Questions</option>
+                        <option value="PRACTICE">Practice Problems</option>
+                        <option value="REFERENCE">References</option>
+                        <option value="OTHER">Other File</option>
+
+                    </select>
+
+                </div>
+
+                <div class="form-group full-width">
+
+                    <label for="description">Description</label>
+
+                    <textarea id="description"
+                              name="description"
+                              placeholder="Describe this learning material..."></textarea>
+
+                </div>
+
+                <div class="form-group full-width">
+
+                    <label for="material_file">Upload File</label>
+
+                    <input type="file"
+                           id="material_file"
+                           name="material_file"
+                           accept=".pdf,.ppt,.pptx,.doc,.docx,.txt">
+
+                    <p class="hint">
+                        Supported formats: PDF, PPT, PPTX, DOC, DOCX and TXT.
+                        Maximum size: 20 MB.
+                    </p>
+
+                </div>
+
+                <div class="form-group full-width">
+
+                    <label for="external_url">External Resource URL</label>
+
+                    <input type="url"
+                           id="external_url"
+                           name="external_url"
+                           placeholder="https://www.youtube.com/...">
+
+                </div>
+
+                <div class="form-group full-width">
+
+                    <label for="content_text">Text Content</label>
+
+                    <textarea id="content_text"
+                              name="content_text"
+                              placeholder="Write notes, questions, explanations or practice problems here..."></textarea>
+
+                </div>
+
+            </div>
+
+            <button type="submit" class="btn">
+                Save Learning Material
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <section class="card">
+
+        <h2>Uploaded Learning Materials</h2>
+
+        {% if materials %}
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Subject</th>
+                            <th>Topic</th>
+                            <th>Type</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for material in materials %}
+
+                            <tr>
+
+                                <td>{{ material[1] }}</td>
+
+                                <td>
+                                    {{ material[9] or material[8] }}
+                                </td>
+
+                                <td>{{ material[7] }}</td>
+
+                                <td>
+                                    <span class="badge">
+                                        {{ material[2] }}
+                                    </span>
+                                </td>
+
+                                <td>{{ material[6] }}</td>
+
+                                <td>
+
+                                    <form method="POST"
+                                          action="{{ url_for(
+                                              'delete_learning_material',
+                                              material_id=material[0]
+                                          ) }}"
+                                          onsubmit="return confirm('Delete this material?');">
+
+                                        <button type="submit"
+                                                class="delete-btn">
+                                            Delete
+                                        </button>
+
+                                    </form>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <div class="empty">
+                <h3>No learning materials uploaded yet.</h3>
+                <p>Use the form above to add your first resource.</p>
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+<footer>
+    Adaptive Study Planner | KTU CSE Project 2026–2027
+</footer>
+
+</body>
+</html>

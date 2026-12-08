@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ subject[1] }} | Curriculum</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .navbar {
+            background: #172554;
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .navbar h2 {
+            font-size: 21px;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            margin-left: 18px;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .subject-header {
+            background: linear-gradient(120deg, #172554, #2563eb);
+            color: white;
+            padding: 30px;
+            border-radius: 13px;
+            margin-bottom: 25px;
+        }
+
+        .subject-header .code {
+            color: #bfdbfe;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .subject-header h1 {
+            font-size: 27px;
+            margin-bottom: 12px;
+        }
+
+        .subject-header p {
+            color: #dbeafe;
+            line-height: 1.8;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 20px;
+            text-decoration: none;
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px #0000000a;
+        }
+
+        .section h2 {
+            margin-bottom: 20px;
+        }
+
+        .module {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            overflow: hidden;
+        }
+
+        .module-header {
+            background: #eff6ff;
+            padding: 17px 20px;
+            color: #1e40af;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .topic {
+            padding: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .topic-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .topic h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .topic-info {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.8;
+        }
+
+        .difficulty {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .subtopic-box {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .subtopic-box h4 {
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .subtopic {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 9px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .subtopic:last-child {
+            border-bottom: none;
+        }
+
+        .subtopic-duration {
+            color: #64748b;
+            white-space: nowrap;
+        }
+
+        .topic-actions .materials-box {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    padding: 16px;
+    border-radius: 8px;
+    margin-top: 18px;
+}
+
+.materials-box h4 {
+    margin-bottom: 12px;
+    color: #166534;
+}
+
+.material-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #dcfce7;
+}
+
+.material-item:last-child {
+    border-bottom: none;
+}
+
+.material-details {
+    flex: 1;
+}
+
+.material-details strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.material-details p {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.material-type {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    padding: 4px 9px;
+    border-radius: 15px;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.material-btn {
+    display: inline-block;
+    background: #15803d;
+    color: white;
+    padding: 8px 12px;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.material-btn:hover {
+    background: #166534;
+}
+
+.no-materials {
+    color: #64748b;
+    font-size: 13px;
+} {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        /* Existing topic-actions and learning materials CSS */
+
+.topic-actions {
+    ...
+}
+
+.materials-box {
+    ...
+}
+
+/* All remaining learning materials CSS */
+
+
+/* Existing CSS continues here */
+
+.action-btn {
+    display: inline-block;
+    padding: 8px 12px;
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.topic-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.materials-box {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    padding: 16px;
+    border-radius: 8px;
+    margin-top: 18px;
+}
+
+.materials-box h4 {
+    margin-bottom: 12px;
+    color: #166534;
+}
+
+.material-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #dcfce7;
+}
+
+.material-item:last-child {
+    border-bottom: none;
+}
+
+.material-details {
+    flex: 1;
+}
+
+.material-details strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.material-details p {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.material-type {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    padding: 4px 9px;
+    border-radius: 15px;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.material-btn {
+    display: inline-block;
+    background: #15803d;
+    color: white;
+    padding: 8px 12px;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.material-btn:hover {
+    background: #166534;
+}
+
+.no-materials {
+    color: #64748b;
+    font-size: 13px;
+}
+        .action-btn {
+            display: inline-block;
+            padding: 8px 12px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .action-btn.secondary {
+            background: #475569;
+        }
+
+        .empty {
+            padding: 30px;
+            text-align: center;
+            color: #64748b;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        @media(max-width: 600px) {
+            .navbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .nav-links a {
+                margin-left: 0;
+                margin-right: 15px;
+            }
+
+            .subject-header {
+                padding: 23px;
+            }
+
+            .subject-header h1 {
+                font-size: 22px;
+            }
+
+            .section {
+                padding: 16px;
+            }
+
+            .topic {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+
+    <h2>📚 Adaptive Study Planner</h2>
+
+    <div class="nav-links">
+        <a href="/">Admin Dashboard</a>
+        <a href="/students">Students</a>
+        <a href="{{ url_for('student_curriculum', student_id=student_id) }}">
+            My Curriculum
+        </a>
+    </div>
+
+</nav>
+
+<main class="container">
+
+    <a class="back-btn"
+       href="{{ url_for('student_curriculum', student_id=student_id) }}">
+        ← Back to My Subjects
+    </a>
+
+    <section class="subject-header">
+
+        <div class="code">
+            {{ subject[3] or "CURRICULUM SUBJECT" }}
+        </div>
+
+        <h1>{{ subject[1] }}</h1>
+
+        <p>
+            Student: {{ subject[5] }}<br>
+            Credits: {{ subject[4] if subject[4] is not none else "N/A" }}
+        </p>
+
+    </section>
+
+    <section class="section">
+
+        <h2>📖 Subject Syllabus</h2>
+
+        {% if modules %}
+
+            {% for module_number, topics in modules.items() %}
+
+                <div class="module">
+
+                    <div class="module-header">
+
+                        {% if module_number == 0 %}
+                            Additional Topics
+                        {% else %}
+                            Module {{ module_number }}
+                        {% endif %}
+
+                        — {{ topics|length }} Topics
+
+                    </div>
+
+                    {% for topic_id, topic in topics.items() %}
+
+                        <article class="topic">
+
+                            <div class="topic-header">
+
+                                <div>
+                                    <h3>{{ topic.topic_name }}</h3>
+
+                                    <div class="topic-info">
+                                        Estimated duration:
+                                        {{ topic.duration or 60 }} minutes
+                                    </div>
+                                </div>
+
+                                <span class="difficulty">
+                                    Difficulty: {{ topic.difficulty }}/5
+                                </span>
+
+                            </div>
+
+                            {% if topic.subtopics %}
+
+                                <div class="subtopic-box">
+
+                                    <h4>Learning Sections</h4>
+
+                                    {% for subtopic in topic.subtopics %}
+
+                                        <div class="subtopic">
+
+                                            <span>
+                                                {{ loop.index }}.
+                                                {{ subtopic.subtopic_name }}
+                                            </span>
+
+                                            <span class="subtopic-duration">
+                                                {{ subtopic.duration }} min
+                                            </span>
+
+                                        </div>
+
+                                    {% endfor %}
+
+                                </div>
+
+                            {% endif %}
+
+                            <div class="topic-actions">
+
+                                <a class="action-btn"
+                                   href="{{ url_for(
+                                       'manage_assessments',
+                                       topic_id=topic.topic_id
+                                   ) }}">
+                                    Assessment
+                                </a>
+
+                                <a class="action-btn secondary"
+                                   href="{{ url_for(
+                                       'manage_sessions',
+                                       topic_id=topic.topic_id
+                                   ) }}">
+                                    Study Sessions
+                                </a>
+
+                                <a class="action-btn secondary"
+                                   href="{{ url_for(
+                                       'manage_questions',
+                                       topic_id=topic.topic_id
+                                   ) }}">
+                                    Questions
+                                </a>
+
+                                <a class="action-btn"
+                                   href="{{ url_for(
+                                       'take_quiz',
+                                       student_id=student_id,
+                                       topic_id=topic.topic_id
+                                   ) }}">
+                                    Take Quiz
+                                </a>
+
+                                <a class="action-btn secondary"
+                                   href="{{ url_for(
+                                       'learning_analysis',
+                                       student_id=student_id,
+                                       topic_id=topic.topic_id
+                                   ) }}">
+                                    Analyse
+                                </a>
+
+                               <a class="action-btn secondary"
+   href="{{ url_for(
+       'student_practice',
+       student_id=student_id,
+       curriculum_topic_id=topic.curriculum_topic_id
+   ) }}">
+    ✏️ Practice Problems
+</a>
+
+                            </div>
+                            <div class="materials-box">
+
+    <h4>📚 Learning Materials</h4>
+
+    {% if topic.materials %}
+
+        {% for material in topic.materials %}
+
+            <div class="material-item">
+
+                <div class="material-details">
+
+                    <strong>{{ material.title }}</strong>
+
+                    <p>{{ material.description or "No description available." }}</p>
+
+                    <span class="material-type">
+                        {{ material.material_type }}
+                    </span>
+
+                </div>
+
+                {% if material.material_id %}
+
+    {% if material.material_type == 'VIDEO' %}
+
+        <a class="material-btn"
+           href="{{ url_for('open_learning_material', material_id=material.material_id) }}"
+           target="_blank">
+            Watch Video ▶
+        </a>
+
+    {% elif material.material_type == 'PDF' or material.material_type == 'PPT' or material.material_type == 'OTHER' %}
+
+        <a class="material-btn"
+           href="{{ url_for('open_learning_material', material_id=material.material_id) }}"
+           target="_blank">
+            Open File ↗
+        </a>
+
+    {% elif material.material_type == 'NOTES' %}
+
+        <a class="material-btn"
+           href="{{ url_for('open_learning_material', material_id=material.material_id) }}"
+           target="_blank">
+            Read Notes 📖
+        </a>
+
+    {% elif material.material_type == 'QUESTION' %}
+
+        <a class="material-btn"
+           href="{{ url_for('open_learning_material', material_id=material.material_id) }}"
+           target="_blank">
+            View Questions
+        </a>
+
+    {% elif material.material_type == 'PRACTICE' %}
+
+        <a class="material-btn"
+           href="{{ url_for('open_learning_material', material_id=material.material_id) }}"
+           target="_blank">
+            Practice Now
+        </a>
+
+    {% else %}
+
+        <a class="material-btn"
+           href="{{ url_for('open_learning_material', material_id=material.material_id) }}"
+           target="_blank">
+            Open Resource ↗
+        </a>
+
+    {% endif %}
+
+{% endif %}
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p class="no-materials">
+            No learning materials available for this topic yet.
+        </p>
+
+    {% endif %}
+
+</div>
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="empty">
+                <h3>No topics available</h3>
+                <p>Topics have not been added to this subject yet.</p>
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+<footer>
+    Adaptive Study Planner | KTU CSE Project 2026–2027
+</footer>
+
+</body>
+</html>

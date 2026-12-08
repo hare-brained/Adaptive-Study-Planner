@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Topic Assessment | Adaptive Study Planner</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        nav {
+            background: #172554;
+            color: white;
+            padding: 20px 6%;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 28px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 10px 0 20px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 13px 22px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .attempt {
+            padding: 17px 0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .percentage {
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        .error {
+            color: #dc2626;
+            margin-bottom: 15px;
+        }
+
+        .back {
+            color: #2563eb;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <h2>📚 Adaptive Study Planner</h2>
+</nav>
+
+<div class="container">
+
+    <h1>Topic Assessment</h1>
+
+    <p>
+        Student: <strong>{{ topic[5] }}</strong><br>
+        Subject: <strong>{{ topic[3] }}</strong><br>
+        Topic: <strong>{{ topic[1] }}</strong><br>
+        Difficulty: {{ topic[2] }}/5
+    </p>
+
+    <p>
+        <a class="back"
+           href="{{ url_for('manage_topics', subject_id=topic[3] and request.view_args.get('subject_id', 0)) }}">
+        </a>
+    </p>
+
+    <div class="card">
+
+        <h2>Record Assessment</h2>
+
+        {% if message %}
+            <p class="error">{{ message }}</p>
+        {% endif %}
+
+        <form method="POST">
+
+            <label>Marks Obtained</label>
+            <input
+                type="number"
+                name="score"
+                min="0"
+                step="any"
+                placeholder="Example: 35"
+                required>
+
+            <label>Total Marks</label>
+            <input
+                type="number"
+                name="total_marks"
+                min="0.01"
+                step="any"
+                placeholder="Example: 50"
+                required>
+
+            <label>Response Time (seconds)</label>
+            <input
+                type="number"
+                name="response_time"
+                min="0.01"
+                step="any"
+                placeholder="Example: 120"
+                required>
+
+            <button type="submit">
+                Save Assessment
+            </button>
+
+        </form>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Assessment History</h2>
+
+        {% if attempts %}
+
+            {% for attempt in attempts %}
+
+                <div class="attempt">
+
+                    <div>
+                        <strong>Attempt {{ loop.index }}</strong>
+                        <p>
+                            Marks: {{ attempt[0] }}/{{ attempt[1] }}
+                        </p>
+                        <small>
+                            Response time: {{ attempt[2] }} seconds
+                        </small>
+                        <br>
+                        <small>{{ attempt[3] }}</small>
+                    </div>
+
+                    <div class="percentage">
+                        {{ "%.2f"|format(attempt[0] / attempt[1] * 100) }}%
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No assessments recorded yet.</p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Study Sessions | Adaptive Study Planner</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        nav {
+            background: #172554;
+            color: white;
+            padding: 20px 6%;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 28px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px;
+            margin-bottom: 20px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 11px 17px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .stat {
+            flex: 1;
+            min-width: 150px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .stat h2 {
+            color: #2563eb;
+        }
+
+        .session {
+            padding: 18px 0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .session form {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .session select {
+            width: auto;
+            margin: 0;
+        }
+
+        .back {
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .message {
+            color: #dc2626;
+        }
+
+        @media(max-width: 600px) {
+            .session {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .session form {
+                width: 100%;
+            }
+
+            .session select {
+                flex: 1;
+                min-width: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <h2>📚 Adaptive Study Planner</h2>
+</nav>
+
+<div class="container">
+
+    <h1>Study Session Management</h1>
+
+    <p>
+        Student: <strong>{{ topic[4] }}</strong><br>
+        Subject: <strong>{{ topic[2] }}</strong><br>
+        Topic: <strong>{{ topic[1] }}</strong>
+    </p>
+
+    <p>
+        <a class="back"
+           href="{{ url_for('manage_topics', subject_id=topic[2] and request.view_args.get('subject_id', 0)) }}">
+        </a>
+    </p>
+
+    <div class="stats">
+
+        <div class="stat">
+            <p>Total Sessions</p>
+            <h2>{{ total_sessions }}</h2>
+        </div>
+
+        <div class="stat">
+            <p>Completed Sessions</p>
+            <h2>{{ completed_sessions }}</h2>
+        </div>
+
+        <div class="stat">
+            <p>Completion Rate</p>
+            <h2>{{ completion_rate }}%</h2>
+        </div>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Schedule New Session</h2>
+
+        {% if message %}
+            <p class="message">{{ message }}</p>
+        {% endif %}
+
+        <form method="POST">
+
+            <label>Study Date</label>
+
+            <input
+                type="date"
+                name="scheduled_date"
+                required>
+
+            <label>Duration (minutes)</label>
+
+            <input
+                type="number"
+                name="duration_minutes"
+                min="1"
+                max="1440"
+                placeholder="Example: 60"
+                required>
+
+            <button type="submit">
+                Schedule Session
+            </button>
+
+        </form>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Study Session History</h2>
+
+        {% if sessions %}
+
+            {% for session in sessions %}
+
+                <div class="session">
+
+                    <div>
+                        <strong>{{ session[1] }}</strong>
+
+                        <p>
+                            Duration: {{ session[2] }} minutes
+                        </p>
+
+                        <p>
+                            Current Status: {{ session[3] }}
+                        </p>
+                    </div>
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('update_session_status', session_id=session[0]) }}">
+
+                        <select name="status">
+                            <option value="Pending"
+                                {% if session[3] == 'Pending' %}selected{% endif %}>
+                                Pending
+                            </option>
+
+                            <option value="Completed"
+                                {% if session[3] == 'Completed' %}selected{% endif %}>
+                                Completed
+                            </option>
+
+                            <option value="Skipped"
+                                {% if session[3] == 'Skipped' %}selected{% endif %}>
+                                Skipped
+                            </option>
+
+                            <option value="Postponed"
+                                {% if session[3] == 'Postponed' %}selected{% endif %}>
+                                Postponed
+                            </option>
+                        </select>
+
+                        <button type="submit">Update</button>
+
+                    </form>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No study sessions scheduled yet.</p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>

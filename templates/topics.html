@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Topics</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        nav {
+            background: #172554;
+            color: white;
+            padding: 20px 6%;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px;
+            margin: 12px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .topic {
+            padding: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .difficulty {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 5px 12px;
+            border-radius: 20px;
+        }
+
+        a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <h2>📚 Adaptive Study Planner</h2>
+</nav>
+
+<div class="container">
+
+    <h1>Manage Topics</h1>
+
+    <p>
+        Subject: <strong>{{ subject[1] }}</strong>
+        | Student: {{ subject[3] }}
+    </p>
+
+    <p>
+        <a href="{{ url_for('manage_subjects', student_id=subject[2]) }}">
+            ← Back to Subjects
+        </a>
+    </p>
+
+    <div class="card">
+
+        <h2>Add New Topic</h2>
+
+        {% if message %}
+            <p style="color:#dc2626;">{{ message }}</p>
+        {% endif %}
+
+        <form method="POST">
+
+            <input
+                type="text"
+                name="topic_name"
+                placeholder="Enter topic name"
+                maxlength="150"
+                required>
+
+            <label>Topic Difficulty</label>
+
+            <select name="difficulty" required>
+                <option value="">Select difficulty</option>
+                <option value="1">1 - Very Easy</option>
+                <option value="2">2 - Easy</option>
+                <option value="3">3 - Medium</option>
+                <option value="4">4 - Difficult</option>
+                <option value="5">5 - Very Difficult</option>
+            </select>
+
+            <button type="submit">Add Topic</button>
+
+        </form>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Topic List</h2>
+
+        {% if topics %}
+
+            {% for topic in topics %}
+
+                <div class="topic">
+
+    <strong>{{ topic[1] }}</strong>
+
+    <span class="difficulty">
+        Difficulty: {{ topic[2] }}/5
+    </span>
+
+    <a href="{{ url_for('manage_assessments', topic_id=topic[0]) }}">
+        Record Assessment →
+    </a>
+
+    <a href="{{ url_for('manage_sessions', topic_id=topic[0]) }}">
+        Study Sessions →
+    </a>
+
+</div>
+            {% endfor %}
+
+        {% else %}
+
+            <p>No topics added yet.</p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>
