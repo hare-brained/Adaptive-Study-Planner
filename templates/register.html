@@ -3,154 +3,267 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | Adaptive Study Planner</title>
 
-    <title>Student Registration | Adaptive Study Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: Arial, sans-serif;
         }
 
         body {
-            background: #f4f7fb;
-            color: #1e293b;
+            font-family: 'DM Sans', sans-serif;
+            background: #F7F5EF;
+            color: #292D2A;
+            min-height: 100vh;
         }
 
         .navbar {
-            background: #172554;
-            color: white;
-            padding: 20px 6%;
+            padding: 22px 7%;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
         }
 
-        .navbar h2 {
-            font-size: 21px;
+        .brand {
+            color: #24483F;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
         }
 
-        .nav-links {
-            display: flex;
-            gap: 20px;
+        .brand span {
+            color: #C47B61;
         }
 
-        .nav-links a {
-            color: white;
+        .nav-link {
             text-decoration: none;
+            color: #24483F;
             font-size: 14px;
+            font-weight: 600;
         }
 
-        .nav-links a:hover {
-            color: #93c5fd;
+        .nav-link:hover {
+            color: #C47B61;
         }
 
-        .container {
-            max-width: 650px;
-            margin: 45px auto;
-            padding: 0 20px;
+        .page {
+            max-width: 1100px;
+            margin: 35px auto 65px;
+            padding: 0 22px;
+            display: grid;
+            grid-template-columns: 0.85fr 1.15fr;
+            gap: 55px;
+            align-items: center;
         }
 
-        .heading {
-            margin-bottom: 25px;
+        .intro {
+            padding: 25px 10px;
         }
 
-        .heading h1 {
-            font-size: 28px;
-            margin-bottom: 8px;
+        .eyebrow {
+            color: #A16B55;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 20px;
         }
 
-        .heading p {
-            color: #64748b;
-            line-height: 1.5;
+        .intro h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(38px, 5vw, 55px);
+            line-height: 1.15;
+            color: #24483F;
+            margin-bottom: 20px;
+        }
+
+        .intro h1 span {
+            color: #C47B61;
+        }
+
+        .intro p {
+            color: #777D76;
+            line-height: 1.9;
+            font-size: 15px;
+            max-width: 390px;
+        }
+
+        .decor {
+            margin-top: 35px;
+            width: 100px;
+            height: 5px;
+            border-radius: 10px;
+            background: #A7B9A2;
         }
 
         .form-card {
-            background: white;
-            padding: 35px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+            background: #FFFFFF;
+            padding: 38px;
+            border-radius: 18px;
+            box-shadow: 0 15px 45px rgba(36,72,63,0.07);
+            border: 1px solid #EAECE5;
+        }
+
+        .form-heading {
+            margin-bottom: 28px;
+        }
+
+        .form-heading h2 {
+            color: #24483F;
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .form-heading p {
+            color: #899087;
+            font-size: 13px;
         }
 
         .form-group {
-            margin-bottom: 22px;
+            margin-bottom: 19px;
         }
 
         label {
             display: block;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
-            margin-bottom: 9px;
+            color: #39463F;
+            margin-bottom: 8px;
         }
 
         input, select {
             width: 100%;
-            padding: 13px;
-            border: 1px solid #cbd5e1;
-            border-radius: 7px;
+            padding: 13px 14px;
+            border: 1px solid #DDE3DA;
+            border-radius: 9px;
+            background: #FCFCFA;
+            font-family: inherit;
             font-size: 14px;
+            color: #292D2A;
             outline: none;
-            background: white;
+            transition: 0.2s;
         }
 
         input:focus, select:focus {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+            border-color: #668875;
+            box-shadow: 0 0 0 3px rgba(103,136,117,0.12);
+            background: white;
+        }
+
+        .password-wrap {
+            position: relative;
+        }
+
+        .password-wrap input {
+            padding-right: 65px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: none;
+            color: #668875;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .hint {
+            color: #92988F;
+            font-size: 11px;
+            margin-top: 7px;
         }
 
         .btn {
             width: 100%;
-            padding: 14px;
-            background: #2563eb;
+            padding: 15px;
+            margin-top: 8px;
+            background: #24483F;
             color: white;
             border: none;
-            border-radius: 7px;
-            font-size: 15px;
-            font-weight: 600;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
             cursor: pointer;
-            margin-top: 5px;
+            transition: 0.2s;
         }
 
         .btn:hover {
-            background: #1d4ed8;
+            background: #315D4F;
+            transform: translateY(-1px);
         }
 
         .message {
             padding: 13px;
-            border-radius: 7px;
+            border-radius: 9px;
             margin-bottom: 20px;
-            background: #dcfce7;
-            color: #166534;
-            font-size: 14px;
+            background: #FCEBE5;
+            color: #98543E;
+            font-size: 13px;
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 22px;
+            color: #858B83;
+            font-size: 13px;
+        }
+
+        .login-link a {
+            color: #24483F;
+            font-weight: 700;
+            text-decoration: none;
         }
 
         footer {
             text-align: center;
-            color: #94a3b8;
-            padding: 30px 15px;
-            font-size: 13px;
+            padding: 25px;
+            color: #969B91;
+            font-size: 12px;
         }
 
-        @media (max-width: 600px) {
-            .navbar {
-                flex-direction: column;
-                align-items: flex-start;
+        @media(max-width: 800px) {
+            .page {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                max-width: 560px;
+                margin-top: 15px;
             }
 
-            .nav-links {
-                flex-wrap: wrap;
+            .intro {
+                padding: 15px 5px;
+            }
+
+            .intro h1 {
+                font-size: 38px;
+            }
+
+            .intro p {
+                max-width: 100%;
+            }
+
+            .decor {
+                margin-top: 20px;
+            }
+        }
+
+        @media(max-width: 480px) {
+            .navbar {
+                padding: 20px;
             }
 
             .form-card {
-                padding: 23px;
-            }
-
-            .heading h1 {
-                font-size: 24px;
+                padding: 25px 20px;
             }
         }
     </style>
@@ -159,29 +272,38 @@
 <body>
 
     <nav class="navbar">
-        <h2>📚 Adaptive Study Planner</h2>
-
-        <div class="nav-links">
-            <a href="/">Dashboard</a>
-            <a href="/register">Register Student</a>
-            <a href="/students">Students</a>
-        </div>
+        <div class="brand">Adaptive<span>.</span> Study Planner</div>
+        <a href="/login" class="nav-link">Already have an account? Login</a>
     </nav>
 
-    <main class="container">
+    <main class="page">
 
-        <div class="heading">
-            <h1>Student Registration</h1>
-            <p>Register a student to start creating their personalized study plan.</p>
-        </div>
+        <section class="intro">
+            <div class="eyebrow">Your learning journey starts here</div>
+
+            <h1>Make learning <span>more personal.</span></h1>
+
+            <p>
+                Create your account and explore a learning experience
+                designed around your curriculum, academic progress
+                and individual learning needs.
+            </p>
+
+            <div class="decor"></div>
+        </section>
 
         <section class="form-card">
+
+            <div class="form-heading">
+                <h2>Create your account</h2>
+                <p>Enter your academic and account details below.</p>
+            </div>
 
             {% if message %}
                 <div class="message">{{ message }}</div>
             {% endif %}
 
-            <form method="POST">
+            <form method="POST" action="/register">
 
                 <div class="form-group">
                     <label for="name">Full Name</label>
@@ -189,8 +311,9 @@
                         type="text"
                         id="name"
                         name="name"
-                        placeholder="Enter student's full name"
+                        placeholder="Enter your full name"
                         maxlength="100"
+                        autocomplete="name"
                         required>
                 </div>
 
@@ -200,8 +323,9 @@
                         type="email"
                         id="email"
                         name="email"
-                        placeholder="example@email.com"
+                        placeholder="Enter your email address"
                         maxlength="254"
+                        autocomplete="email"
                         required>
                 </div>
 
@@ -209,11 +333,8 @@
                     <label for="scheme_id">Academic Scheme</label>
                     <select id="scheme_id" name="scheme_id" required>
                         <option value="">Select scheme</option>
-
                         {% for scheme in schemes %}
-                            <option value="{{ scheme[0] }}">
-                                {{ scheme[1] }}
-                            </option>
+                            <option value="{{ scheme[0] }}">{{ scheme[1] }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -222,7 +343,6 @@
                     <label for="department_id">Department</label>
                     <select id="department_id" name="department_id" required>
                         <option value="">Select department</option>
-
                         {% for department in departments %}
                             <option value="{{ department[0] }}">
                                 {{ department[1] }} ({{ department[2] }})
@@ -235,28 +355,79 @@
                     <label for="semester">Current Semester</label>
                     <select id="semester" name="semester" required>
                         <option value="">Select semester</option>
-
                         {% for i in range(1, 9) %}
-                            <option value="{{ i }}">
-                                Semester {{ i }}
-                            </option>
+                            <option value="{{ i }}">Semester {{ i }}</option>
                         {% endfor %}
                     </select>
                 </div>
 
-                <button type="submit" class="btn">
-                    Register Student
-                </button>
+                <div class="form-group">
+                    <label for="password">Create Password</label>
+                    <div class="password-wrap">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Create a strong password"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required>
+                        <button type="button" class="toggle-password"
+                                onclick="togglePassword('password', this)">
+                            Show
+                        </button>
+                    </div>
+                    <div class="hint">Use at least 8 characters.</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <div class="password-wrap">
+                        <input
+                            type="password"
+                            id="confirm_password"
+                            name="confirm_password"
+                            placeholder="Re-enter your password"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required>
+                        <button type="button" class="toggle-password"
+                                onclick="togglePassword('confirm_password', this)">
+                            Show
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn">Create Account</button>
 
             </form>
+
+            <div class="login-link">
+                Already registered? <a href="/login">Sign in</a>
+            </div>
 
         </section>
 
     </main>
 
     <footer>
-        Adaptive Study Planner | KTU CSE Project 2026–2027
+        Adaptive Study Planner · KTU Academic Project 2026–2027
     </footer>
+
+    <script>
+        function togglePassword(id, button) {
+            const field = document.getElementById(id);
+
+            if (field.type === "password") {
+                field.type = "text";
+                button.textContent = "Hide";
+            } else {
+                field.type = "password";
+                button.textContent = "Show";
+            }
+        }
+    </script>
 
 </body>
 </html>
+```

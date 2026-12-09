@@ -142,6 +142,25 @@ def get_existing_sessions(student_id, session_date):
 
     return sessions
 
+    ons = sorted(
+        existing_sessions,
+        key=lambda session: session[0]
+    )
+
+    for session in existing_sessions:
+
+        if not session[0] or not session[1]:
+            continue
+
+        occupied_start = datetime.strptime(
+            f"{session_date} {session[0]}",
+            "%Y-%m-%d %H:%M"
+        )
+
+        occupied_end = datetime.strptime(
+            f"{session_date} {session[1]}",
+            "%Y-%m-%d %H:%M"
+        )
 def find_free_slot(
     session_date,
     available_start,
@@ -150,6 +169,7 @@ def find_free_slot(
     existing_sessions,
     break_minutes
 ):
+    # Convert availability into datetime objects
     day_start = datetime.strptime(
         f"{session_date} {available_start}",
         "%Y-%m-%d %H:%M"
@@ -168,49 +188,11 @@ def find_free_slot(
     if session_date == date.today() and current_time < now:
         current_time = now.replace(second=0, microsecond=0)
 
-        # Round up to the next minute
-        if current_time.second > 0:
+        if current_time < now:
             current_time += timedelta(minutes=1)
 
     if current_time >= day_end:
         return None, None
-
-    existing_sessions = sorted(
-        existing_sessions,
-        key=lambda session: session[0]
-    )
-
-    for session in existing_sessions:
-
-        if not session[0] or not session[1]:
-            continue
-
-        occupied_start = datetime.strptime(
-            f"{session_date} {session[0]}",
-            "%Y-%m-%d %H:%M"
-        )
-
-        occupied_end = datetime.strptime(
-            f"{session_date} {session[1]}",
-            "%Y-%m-%d %H:%M"
-        )
-
-        proposed_end = current_time + timedelta(minutes=duration)
-
-        if proposed_end <= occupied_start:
-            return current_time, proposed_end
-
-        if current_time < occupied_end:
-            current_time = occupied_end + timedelta(
-                minutes=break_minutes
-            )
-
-    proposed_end = current_time + timedelta(minutes=duration)
-
-    if proposed_end <= day_end:
-        return current_time, proposed_end
-
-    return None, None
 
     # Sort existing sessions by start time
     existing_sessions = sorted(
@@ -218,6 +200,7 @@ def find_free_slot(
         key=lambda session: session[0]
     )
 
+    # Find a gap between existing sessions
     for session in existing_sessions:
 
         if not session[0] or not session[1]:
@@ -233,20 +216,24 @@ def find_free_slot(
             "%Y-%m-%d %H:%M"
         )
 
-        proposed_end = current_time + timedelta(minutes=duration)
+        proposed_end = current_time + timedelta(
+            minutes=duration
+        )
 
-        # Check whether the session fits before this existing session
+        # A free slot exists before this session
         if proposed_end <= occupied_start:
             return current_time, proposed_end
 
-        # Move past the existing session and allow a break
+        # Move beyond an overlapping session
         if current_time < occupied_end:
             current_time = occupied_end + timedelta(
                 minutes=break_minutes
             )
 
-    # Check the remaining time after the last existing session
-    proposed_end = current_time + timedelta(minutes=duration)
+    # Check the remaining time after the last session
+    proposed_end = current_time + timedelta(
+        minutes=duration
+    )
 
     if proposed_end <= day_end:
         return current_time, proposed_end
@@ -270,7 +257,7 @@ def generate_weekly_timetable(student_id):
     if not topics:
         return True, "No incomplete topics available for scheduling."
 
-    # Sort topics by calculated priority
+    # Sort topics by priority
     topics = sorted(
         topics,
         key=calculate_topic_priority,
@@ -286,9 +273,32 @@ def generate_weekly_timetable(student_id):
     cursor = connection.cursor()
 
     scheduled_count = 0
-
     today = date.today()
 
+    # Track how much study time is allocated to each topic
+    topic_remaining = {}
+
+    for topic in topics:
+
+        topic_id = topic[0]
+        estimated_duration = topic[3] or preferred_minutes
+
+        cursor.execute("""
+            SELECT COALESCE(SUM(duration_minutes), 0)
+            FROM study_sessions
+            WHERE student_id = ?
+              AND topic_id = ?
+              AND status IN ('Pending', 'In Progress', 'Completed')
+        """, (student_id, topic_id))
+
+        allocated = cursor.fetchone()[0]
+
+        topic_remaining[topic_id] = max(
+            0,
+            estimated_duration - allocated
+        )
+
+    # Generate timetable for seven days
     for day_offset in range(7):
 
         current_date = today + timedelta(days=day_offset)
@@ -305,7 +315,6 @@ def generate_weekly_timetable(student_id):
             current_date
         )
 
-        # Calculate already scheduled study minutes
         cursor.execute("""
             SELECT COALESCE(SUM(duration_minutes), 0)
             FROM study_sessions
@@ -318,6 +327,8 @@ def generate_weekly_timetable(student_id):
 
         remaining_minutes = max_daily_minutes - used_minutes
 
+        unavailable_today = set()
+
         while remaining_minutes >= 15:
 
             selected_topic = None
@@ -326,16 +337,10 @@ def generate_weekly_timetable(student_id):
 
                 topic_id = topic[0]
 
-                # Avoid scheduling the same topic twice
-                cursor.execute("""
-                    SELECT COUNT(*)
-                    FROM study_sessions
-                    WHERE student_id = ?
-                      AND topic_id = ?
-                      AND status IN ('Pending', 'In Progress')
-                """, (student_id, topic_id))
+                if topic_id in unavailable_today:
+                    continue
 
-                if cursor.fetchone()[0] == 0:
+                if topic_remaining.get(topic_id, 0) >= 15:
                     selected_topic = topic
                     break
 
@@ -343,30 +348,43 @@ def generate_weekly_timetable(student_id):
                 break
 
             topic_id = selected_topic[0]
-            estimated_duration = selected_topic[3] or preferred_minutes
 
+            # Start with the preferred session duration
             session_duration = min(
-                estimated_duration,
+                topic_remaining[topic_id],
                 preferred_minutes,
                 remaining_minutes
             )
 
-            session_duration = max(15, session_duration)
+            # Try progressively shorter sessions
+            start = None
+            end = None
 
-            if session_duration > remaining_minutes:
-                break
+            while session_duration >= 15:
 
-            start, end = find_free_slot(
-                current_date,
-                available_start,
-                available_end,
-                session_duration,
-                existing_sessions,
-                break_minutes
-            )
+                start, end = find_free_slot(
+                    current_date,
+                    available_start,
+                    available_end,
+                    session_duration,
+                    existing_sessions,
+                    break_minutes
+                )
+
+                if start is not None:
+                    break
+
+                session_duration -= 15
+
+            # If no slot is available, try another topic
+            if start is None:
+                unavailable_today.add(topic_id)
+                continue
 
             if start is None:
-                break
+                # Try another topic instead of stopping the day
+                topic_remaining[topic_id] = 0
+                continue
 
             cursor.execute("""
                 INSERT INTO study_sessions (
@@ -389,16 +407,15 @@ def generate_weekly_timetable(student_id):
             ))
 
             scheduled_count += 1
+
             remaining_minutes -= session_duration
 
-            # Update occupied slots for the next session
+            topic_remaining[topic_id] -= session_duration
+
             existing_sessions.append((
                 start.strftime("%H:%M"),
                 end.strftime("%H:%M")
             ))
-
-            # Remove the scheduled topic
-            topics.remove(selected_topic)
 
     connection.commit()
     connection.close()
@@ -410,91 +427,161 @@ def reschedule_session(student_id, session_id):
     connection = get_connection()
     cursor = connection.cursor()
 
-    # Get the session that needs rescheduling
-    cursor.execute("""
-        SELECT topic_id, scheduled_date, duration_minutes, status
-        FROM study_sessions
-        WHERE session_id = ?
-          AND student_id = ?
-    """, (session_id, student_id))
-
-    session = cursor.fetchone()
-
-    if not session:
-        connection.close()
-        return False, "Study session not found."
-
-    topic_id, old_date, duration, status = session
-
-    if status not in ("Skipped", "Missed"):
-        connection.close()
-        return False, "Only skipped or missed sessions can be rescheduled."
-
-    # Get student preferences and availability
-    preferences, availability = get_student_data(student_id)
-
-    if not preferences or not availability:
-        connection.close()
-        return False, "Study preferences or availability not found."
-
-    max_daily_minutes = preferences[0]
-    break_minutes = preferences[2]
-
-    duration = duration or preferences[1]
-
-    availability_map = {
-        day: (start, end)
-        for day, start, end in availability
-    }
-
-    today = date.today()
-
-    # Search for a free slot in the next 7 days
-    for day_offset in range(7):
-
-        current_date = today + timedelta(days=day_offset)
-
-        day_name = current_date.strftime("%A")
-
-        if day_name not in availability_map:
-            continue
-
-        available_start, available_end = availability_map[day_name]
-
-        # Calculate already scheduled study time
+    try:
+        # Get original session
         cursor.execute("""
-            SELECT COALESCE(SUM(duration_minutes), 0)
+            SELECT topic_id, scheduled_date, start_time,
+                   end_time, duration_minutes, status
             FROM study_sessions
-            WHERE student_id = ?
-              AND scheduled_date = ?
-              AND status IN ('Pending', 'In Progress')
-        """, (student_id, current_date.isoformat()))
+            WHERE session_id = ? AND student_id = ?
+        """, (session_id, student_id))
 
-        used_minutes = cursor.fetchone()[0]
+        session = cursor.fetchone()
 
-        if used_minutes + duration > max_daily_minutes:
-            continue
+        if not session:
+            return False, "Study session not found."
 
-        # Find existing sessions
-        existing_sessions = get_existing_sessions(
-            student_id,
-            current_date
-        )
+        topic_id, old_date, old_start, old_end, duration, status = session
 
-        # Find a suitable time
-        start, end = find_free_slot(
-            current_date,
-            available_start,
-            available_end,
-            duration,
-            existing_sessions,
-            break_minutes
-        )
+        if status not in ("Skipped", "Missed"):
+            return False, "Only skipped or missed sessions can be rescheduled."
 
-        if start is None:
-            continue
+        preferences, availability = get_student_data(student_id)
 
-        # Update the skipped session
+        if not preferences or not availability:
+            return False, "Study preferences or availability not found."
+
+        max_daily_minutes, preferred_minutes, break_minutes = preferences
+
+        duration = duration or preferred_minutes
+
+        if duration < 15:
+            return False, "Session duration must be at least 15 minutes."
+
+        availability_map = {
+            day: (start, end)
+            for day, start, end in availability
+        }
+
+        today = date.today()
+
+        remaining_duration = duration
+        planned_sessions = []
+
+        # Search the next fourteen days
+        for day_offset in range(14):
+
+            if remaining_duration <= 0:
+                break
+
+            current_date = today + timedelta(days=day_offset)
+            day_name = current_date.strftime("%A")
+
+            if day_name not in availability_map:
+                continue
+
+            available_start, available_end = availability_map[day_name]
+
+            cursor.execute("""
+                SELECT COALESCE(SUM(duration_minutes), 0)
+                FROM study_sessions
+                WHERE student_id = ?
+                  AND scheduled_date = ?
+                  AND status IN ('Pending', 'In Progress')
+            """, (student_id, current_date.isoformat()))
+
+            used_minutes = cursor.fetchone()[0]
+
+            remaining_daily = max_daily_minutes - used_minutes
+            print(
+    "DEBUG:",
+    current_date,
+    "Used:",
+    used_minutes,
+    "Remaining:",
+    remaining_daily,
+    "Required:",
+    remaining_duration
+)
+
+            cursor.execute("""
+                SELECT start_time, end_time
+                FROM study_sessions
+                WHERE student_id = ?
+                  AND scheduled_date = ?
+                  AND status IN ('Pending', 'In Progress')
+                  AND start_time IS NOT NULL
+                  AND end_time IS NOT NULL
+            """, (student_id, current_date.isoformat()))
+
+            existing_sessions = cursor.fetchall()
+
+            # Fill available gaps on this day
+            while remaining_daily >= 15 and remaining_duration >= 15:
+
+                max_chunk = min(
+                    remaining_duration,
+                    preferred_minutes,
+                    remaining_daily
+                )
+
+                start = None
+                end = None
+                selected_duration = 0
+
+                # Try preferred duration, then shorter durations
+                for candidate in range(
+                    (max_chunk // 15) * 15,
+                    14,
+                    -15
+                ):
+
+                    test_start, test_end = find_free_slot(
+                        current_date,
+                        available_start,
+                        available_end,
+                        candidate,
+                        existing_sessions,
+                        break_minutes
+                    )
+
+                    if test_start is not None:
+                        start = test_start
+                        end = test_end
+                        selected_duration = candidate
+                        break
+
+                if start is None:
+                    break
+
+                planned_sessions.append({
+                    "date": current_date.isoformat(),
+                    "start": start.strftime("%H:%M"),
+                    "end": end.strftime("%H:%M"),
+                    "duration": selected_duration
+                })
+
+                remaining_duration -= selected_duration
+                remaining_daily -= selected_duration
+
+                existing_sessions.append((
+                    start.strftime("%H:%M"),
+                    end.strftime("%H:%M")
+                ))
+
+        # Do not partially reschedule a missed session
+        if remaining_duration > 0:
+            return False, (
+                f"Could not find enough available time. "
+                f"{remaining_duration} minutes remain unscheduled."
+            )
+
+        if not planned_sessions:
+            return False, "No suitable available slot found."
+
+        # Update original session with the first allocated part
+        first = planned_sessions[0]
+
         cursor.execute("""
             UPDATE study_sessions
             SET original_scheduled_date =
@@ -502,27 +589,108 @@ def reschedule_session(student_id, session_id):
                 scheduled_date = ?,
                 start_time = ?,
                 end_time = ?,
+                duration_minutes = ?,
                 status = 'Pending'
             WHERE session_id = ?
               AND student_id = ?
-             AND status IN ('Skipped', 'Missed')
+              AND status IN ('Skipped', 'Missed')
         """, (
-            current_date.isoformat(),
-            start.strftime("%H:%M"),
-            end.strftime("%H:%M"),
+            first["date"],
+            first["start"],
+            first["end"],
+            first["duration"],
             session_id,
             student_id
         ))
 
+        if cursor.rowcount == 0:
+            connection.rollback()
+            return False, "Session could not be updated."
+
+        # Record history for the first part
+        cursor.execute("""
+            INSERT INTO rescheduling_history (
+                session_id, student_id,
+                original_date, original_start_time,
+                original_end_time,
+                new_date, new_start_time, new_end_time,
+                reason
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            session_id,
+            student_id,
+            old_date,
+            old_start,
+            old_end,
+            first["date"],
+            first["start"],
+            first["end"],
+            status
+        ))
+
+        # Create additional sessions for remaining parts
+        for planned in planned_sessions[1:]:
+
+            cursor.execute("""
+                INSERT INTO study_sessions (
+                    student_id,
+                    topic_id,
+                    scheduled_date,
+                    duration_minutes,
+                    status,
+                    start_time,
+                    end_time,
+                    original_scheduled_date
+                )
+                VALUES (?, ?, ?, ?, 'Pending', ?, ?, ?)
+            """, (
+                student_id,
+                topic_id,
+                planned["date"],
+                planned["duration"],
+                planned["start"],
+                planned["end"],
+                old_date
+            ))
+
+            new_session_id = cursor.lastrowid
+
+            cursor.execute("""
+                INSERT INTO rescheduling_history (
+                    session_id, student_id,
+                    original_date, original_start_time,
+                    original_end_time,
+                    new_date, new_start_time, new_end_time,
+                    reason
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                new_session_id,
+                student_id,
+                old_date,
+                old_start,
+                old_end,
+                planned["date"],
+                planned["start"],
+                planned["end"],
+                status
+            ))
+
         connection.commit()
+
+        return True, (
+            f"Session successfully rescheduled into "
+            f"{len(planned_sessions)} part(s), "
+            f"covering {duration} minutes."
+        )
+
+    except Exception as error:
+        connection.rollback()
+        return False, f"Rescheduling error: {error}"
+
+    finally:
         connection.close()
-
-        return True, "Study session rescheduled successfully."
-
-    connection.close()
-
-    return False, "No suitable available slot found in the next 7 days."
-
 
 def detect_missed_sessions(student_id):
 

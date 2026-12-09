@@ -1,31 +1,21 @@
 from database.db import get_connection
-from datetime import date, timedelta
-
-student_id = 4
 
 connection = get_connection()
 cursor = connection.cursor()
 
-# Select an existing topic belonging to student 4
+# Get an existing topic belonging to student 4
 cursor.execute("""
-    SELECT topic_id
-    FROM topics
-    WHERE subject_id IN (
-        SELECT subject_id
-        FROM subjects
-        WHERE student_id = ?
-    )
+    SELECT t.topic_id
+    FROM topics t
+    JOIN subjects s ON t.subject_id = s.subject_id
+    WHERE s.student_id = 4
     LIMIT 1
-""", (student_id,))
+""")
 
 result = cursor.fetchone()
 
-if not result:
-    print("No topic found for this student.")
-else:
+if result:
     topic_id = result[0]
-
-    yesterday = date.today() - timedelta(days=1)
 
     cursor.execute("""
         INSERT INTO study_sessions (
@@ -33,20 +23,18 @@ else:
             topic_id,
             scheduled_date,
             duration_minutes,
+            status,
             start_time,
-            end_time,
-            status
+            end_time
         )
-        VALUES (?, ?, ?, 30, '10:00', '10:30', 'Pending')
-    """, (
-        student_id,
-        topic_id,
-        yesterday.isoformat()
-    ))
+        VALUES (4, ?, '2026-12-08', 45, 'Missed',
+                '10:00', '10:45')
+    """, (topic_id,))
 
     connection.commit()
-
     print("Test missed session created!")
     print("Session ID:", cursor.lastrowid)
+else:
+    print("No topic found for student 4.")
 
 connection.close()

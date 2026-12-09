@@ -1,7 +1,14 @@
+from werkzeug.security import generate_password_hash
+from algorithms.timetable_generator import generate_weekly_timetable
+from auth import admin_required, student_required, login_required
 from algorithms.engagement_analyzer import analyze_engagement
 from flask import Flask, render_template, request, redirect, url_for, send_file, abort, flash
 import os
+
+from flask import session
+from werkzeug.security import check_password_hash
 import uuid
+from flask import request, jsonify
 from werkzeug.utils import secure_filename
 import pandas as pd
 import joblib
@@ -135,7 +142,78 @@ def analyse_topic(topic):
         "level": get_priority_level(priority)
     }
 
+@app.route("/login", methods=["GET", "POST"])
+def login():
 
+    message = ""
+
+    if request.method == "POST":
+
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        connection = get_connection()
+
+        try:
+            cursor = connection.cursor()
+
+            # Check student account
+            cursor.execute("""
+                SELECT student_id, name, email, password_hash
+                FROM students
+                WHERE email = ?
+            """, (email,))
+
+            student = cursor.fetchone()
+
+            if student and student[3]:
+
+                if check_password_hash(student[3], password):
+
+                    session.clear()
+                    session["student_id"] = student[0]
+                    session["student_name"] = student[1]
+                    session["role"] = "student"
+
+                    return redirect(
+                        url_for(
+                            "student_curriculum",
+                            student_id=student[0]
+                        )
+                    )
+
+            # Check admin account
+            cursor.execute("""
+                SELECT admin_id, name, email, password_hash
+                FROM admins
+                WHERE email = ?
+            """, (email,))
+
+            admin = cursor.fetchone()
+
+            if admin and check_password_hash(admin[3], password):
+
+                session.clear()
+                session["admin_id"] = admin[0]
+                session["admin_name"] = admin[1]
+                session["role"] = "admin"
+
+                return redirect(url_for("admin_dashboard"))
+
+            message = "Invalid email address or password."
+
+        finally:
+            connection.close()
+
+    return render_template("login.html", message=message)
+
+
+@app.route("/logout")
+def logout():
+
+    session.clear()
+
+    return redirect(url_for("login"))
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -168,19 +246,33 @@ def register():
         if request.method == "POST":
 
             name = request.form.get("name", "").strip()
-            email = request.form.get("email", "").strip()
+            email = request.form.get("email", "").strip().lower()
+            password = request.form.get("password", "")
+            confirm_password = request.form.get("confirm_password", "")
+
             semester = request.form.get("semester", "")
             scheme_id = request.form.get("scheme_id", "")
             department_id = request.form.get("department_id", "")
 
             try:
-                # Validate input
+                # Validate basic information
+                if not name or not email:
+                    raise ValueError("Name and email are required.")
+
+                if len(name) > 100:
+                    raise ValueError("Name must not exceed 100 characters.")
+
+                # Validate password
+                if len(password) < 8:
+                    raise ValueError("Password must contain at least 8 characters.")
+
+                if password != confirm_password:
+                    raise ValueError("Passwords do not match.")
+
+                # Validate academic information
                 semester = int(semester)
                 scheme_id = int(scheme_id)
                 department_id = int(department_id)
-
-                if not name or not email:
-                    raise ValueError("Name and email are required.")
 
                 if not 1 <= semester <= 8:
                     raise ValueError("Invalid semester.")
@@ -208,7 +300,10 @@ def register():
 
                 branch = department[1]
 
-                # Begin student registration
+                # Securely hash the password
+                password_hash = generate_password_hash(password)
+
+                # Register student account
                 cursor.execute("""
                     INSERT INTO students (
                         name,
@@ -216,16 +311,18 @@ def register():
                         branch,
                         semester,
                         scheme_id,
-                        department_id
+                        department_id,
+                        password_hash
                     )
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, (
                     name,
                     email,
                     branch,
                     semester,
                     scheme_id,
-                    department_id
+                    department_id,
+                    password_hash
                 ))
 
                 student_id = cursor.lastrowid
@@ -313,25 +410,23 @@ def register():
 
                         allocated_topics += 1
 
-                # Check whether curriculum was available
+                # Registration success message
                 if allocated_subjects == 0:
 
                     message = (
-                        f"Registration successful for {name}! "
-                        "However, curriculum allocation is pending "
-                        "because the selected semester's compulsory "
-                        "curriculum has not been added yet."
+                        f"Account created successfully for {name}! "
+                        "Curriculum allocation is pending."
                     )
 
                 else:
 
                     message = (
-                        f"Registration successful for {name}! "
+                        f"Account created successfully for {name}! "
                         f"{allocated_subjects} subjects and "
                         f"{allocated_topics} topics allocated automatically."
                     )
 
-                # Commit registration and allocation together
+                # Commit account and curriculum allocation together
                 connection.commit()
 
             except ValueError as e:
@@ -422,14 +517,18 @@ def home():
 # =====================================
 
 @app.route("/student/<int:student_id>/curriculum")
+@student_required
 def student_curriculum(student_id):
+
+    if session.get("student_id") != student_id:
+        return "Access denied.", 403
 
     connection = get_connection()
 
     try:
         cursor = connection.cursor()
 
-        # Retrieve student academic information
+        # STUDENT INFORMATION
         cursor.execute("""
             SELECT
                 s.student_id,
@@ -452,63 +551,164 @@ def student_curriculum(student_id):
         if student is None:
             return "Student not found", 404
 
-        # Retrieve subjects and calculate topic progress
+        # SUBJECTS AND CURRICULUM PROGRESS
         cursor.execute("""
             SELECT
                 sub.subject_id,
                 sub.subject_name,
                 cs.subject_code,
                 cs.credits,
-                COUNT(DISTINCT t.topic_id) AS total_topics,
+                COUNT(DISTINCT t.topic_id),
                 COUNT(DISTINCT CASE
                     WHEN LOWER(ss.status) = 'completed'
                     THEN t.topic_id
-                END) AS completed_topics
+                END)
             FROM subjects sub
-
             LEFT JOIN curriculum_subjects cs
                 ON sub.curriculum_subject_id =
                    cs.curriculum_subject_id
-
             LEFT JOIN topics t
                 ON sub.subject_id = t.subject_id
-
             LEFT JOIN study_sessions ss
                 ON t.topic_id = ss.topic_id
                 AND ss.student_id = sub.student_id
-
             WHERE sub.student_id = ?
-
             GROUP BY
                 sub.subject_id,
                 sub.subject_name,
                 cs.subject_code,
                 cs.credits
-
             ORDER BY sub.subject_name
         """, (student_id,))
 
         subjects = cursor.fetchall()
 
         total_subjects = len(subjects)
-
-        total_topics = sum(subject[4] for subject in subjects)
-
-        completed_topics = sum(subject[5] for subject in subjects)
+        total_topics = sum(row[4] for row in subjects)
+        completed_topics = sum(row[5] for row in subjects)
 
         overall_progress = (
-            (completed_topics / total_topics) * 100
+            completed_topics / total_topics * 100
             if total_topics > 0 else 0
         )
 
+        # TODAY'S STUDY SCHEDULE
+        today = date.today()
+
+        cursor.execute("""
+            SELECT
+                ss.session_id,
+                ss.start_time,
+                ss.end_time,
+                ss.duration_minutes,
+                ss.status,
+                t.topic_name,
+                s.subject_name
+            FROM study_sessions ss
+            JOIN topics t
+                ON ss.topic_id = t.topic_id
+            JOIN subjects s
+                ON t.subject_id = s.subject_id
+            WHERE ss.student_id = ?
+              AND ss.scheduled_date = ?
+            ORDER BY ss.start_time
+        """, (student_id, today.isoformat()))
+
+        today_sessions = cursor.fetchall()
+
+        total_today_sessions = len(today_sessions)
+
+        completed_today_sessions = sum(
+            1 for item in today_sessions
+            if item[4] and item[4].lower() == "completed"
+        )
+
+        pending_today_sessions = sum(
+            1 for item in today_sessions
+            if item[4] and item[4].lower()
+            in ("pending", "in progress")
+        )
+
+        # ML LEARNING-GAP ANALYSIS
+        cursor.execute("""
+            SELECT
+                p.prediction_id,
+                t.topic_name,
+                s.subject_name,
+                p.risk_probability,
+                p.priority_score,
+                p.priority_level,
+                p.model_name,
+                p.prediction_date
+            FROM predictions p
+            JOIN topics t
+                ON p.topic_id = t.topic_id
+            JOIN subjects s
+                ON t.subject_id = s.subject_id
+            WHERE p.student_id = ?
+              AND p.prediction_id = (
+                  SELECT p2.prediction_id
+                  FROM predictions p2
+                  WHERE p2.student_id = p.student_id
+                    AND p2.topic_id = p.topic_id
+                  ORDER BY
+                      p2.prediction_date DESC,
+                      p2.prediction_id DESC
+                  LIMIT 1
+              )
+            ORDER BY p.risk_probability DESC
+        """, (student_id,))
+
+        learning_predictions = cursor.fetchall()
+
+        # RISK STATISTICS
+        total_predictions = len(learning_predictions)
+
+        average_risk = (
+            sum(row[3] for row in learning_predictions)
+            / total_predictions * 100
+            if total_predictions > 0 else 0
+        )
+
+        high_risk_count = sum(
+            1 for row in learning_predictions
+            if (row[5] or "").upper() == "HIGH"
+        )
+
+        medium_risk_count = sum(
+            1 for row in learning_predictions
+            if (row[5] or "").upper() == "MEDIUM"
+        )
+
+        low_risk_count = sum(
+            1 for row in learning_predictions
+            if (row[5] or "").upper() == "LOW"
+        )
+
+        # DISPLAY DASHBOARD
         return render_template(
             "student_curriculum.html",
+
             student=student,
             subjects=subjects,
+
             total_subjects=total_subjects,
             total_topics=total_topics,
             completed_topics=completed_topics,
-            overall_progress=round(overall_progress, 1)
+            overall_progress=round(overall_progress, 1),
+
+            today=today,
+            today_sessions=today_sessions,
+            total_today_sessions=total_today_sessions,
+            completed_today_sessions=completed_today_sessions,
+            pending_today_sessions=pending_today_sessions,
+
+            learning_predictions=learning_predictions,
+            total_predictions=total_predictions,
+            average_risk=round(average_risk, 1),
+            high_risk_count=high_risk_count,
+            medium_risk_count=medium_risk_count,
+            low_risk_count=low_risk_count
         )
 
     finally:
@@ -522,7 +722,11 @@ def student_curriculum(student_id):
 @app.route(
     "/student/<int:student_id>/subject/<int:subject_id>/curriculum"
 )
+@student_required
 def subject_curriculum(student_id, subject_id):
+
+    if session.get("student_id") != student_id:
+        return "Access denied.", 403
 
     connection = get_connection()
 
@@ -769,7 +973,12 @@ def open_learning_material(material_id):
 # =====================================
 
 @app.route("/student/<int:student_id>/subjects", methods=["GET", "POST"])
+@student_required
 def manage_subjects(student_id):
+
+    # Ensure the student can access only their own subjects
+    if session.get("student_id") != student_id:
+        return "Access denied.", 403
 
     connection = get_connection()
 
@@ -834,6 +1043,7 @@ def manage_subjects(student_id):
 # =====================================
 
 @app.route("/admin/learning-materials", methods=["GET", "POST"])
+@admin_required
 def manage_learning_materials():
 
     connection = get_connection()
@@ -1032,6 +1242,7 @@ def manage_learning_materials():
     "/admin/learning-materials/<int:material_id>/delete",
     methods=["POST"]
 )
+@admin_required
 def delete_learning_material(material_id):
 
     connection = get_connection()
@@ -1075,11 +1286,12 @@ def delete_learning_material(material_id):
     finally:
         connection.close()
 
-  # =====================================
+# =====================================
 # PRACTICE PROBLEM MANAGEMENT
 # =====================================
 
 @app.route("/admin/practice-problems", methods=["GET", "POST"])
+@admin_required
 def manage_practice_problems():
 
     connection = get_connection()
@@ -1648,7 +1860,12 @@ def student_practice(student_id, curriculum_topic_id):
 # =====================================
 
 @app.route("/student/<int:student_id>/practice-history")
+@student_required
 def practice_history(student_id):
+
+    # Ensure students can access only their own practice history
+    if session.get("student_id") != student_id:
+        return "Access denied.", 403
 
     connection = get_connection()
 
@@ -1730,12 +1947,17 @@ def practice_history(student_id):
         connection.close()   
 
 
-        # =====================================
+# =====================================
 # TOPIC-WISE PRACTICE PERFORMANCE
 # =====================================
 
 @app.route("/student/<int:student_id>/practice-analysis")
+@student_required
 def practice_analysis(student_id):
+
+    # Ensure students can access only their own analysis
+    if session.get("student_id") != student_id:
+        return "Access denied.", 403
 
     connection = get_connection()
 
@@ -2081,6 +2303,7 @@ def manage_sessions(topic_id):
         """, (topic[3], topic_id))
 
         sessions = cursor.fetchall()
+
 
         # Calculate completion statistics
         total_sessions = len(sessions)
@@ -2640,12 +2863,16 @@ def learning_analysis(student_id, topic_id):
     finally:
         connection.close()
 
-        # =====================================
+# =====================================
 # STUDENT PREDICTION HISTORY
 # =====================================
 
 @app.route("/student/<int:student_id>/predictions")
+@student_required
 def prediction_history(student_id):
+
+    if session.get("student_id") != student_id:
+        return "Access denied.", 403
 
     connection = get_connection()
 
@@ -2682,12 +2909,16 @@ def prediction_history(student_id):
     finally:
         connection.close()
 
-        # ==========================================
+# ==========================================
 # STUDENT WEEKLY TIMETABLE
 # ==========================================
 
 @app.route("/student/<int:student_id>/timetable")
+@student_required
 def student_timetable(student_id):
+
+    if session.get("student_id") != student_id:
+        return "Access denied.", 403
 
     connection = get_connection()
     cursor = connection.cursor()
@@ -2726,6 +2957,21 @@ def student_timetable(student_id):
     """, (student_id, today, last_day))
 
     sessions = cursor.fetchall()
+        # Get student reminder preferences
+    cursor.execute("""
+        SELECT reminder_enabled, reminder_minutes_before
+        FROM student_study_preferences
+        WHERE student_id = ?
+    """, (student_id,))
+
+    reminder_settings = cursor.fetchone()
+
+    if reminder_settings:
+        reminder_enabled = reminder_settings[0]
+        reminder_minutes_before = reminder_settings[1]
+    else:
+        reminder_enabled = 1
+        reminder_minutes_before = 15
     # Get student engagement analysis
     engagement = analyze_engagement(student_id)
     total_sessions = len(sessions)
@@ -2757,7 +3003,9 @@ def student_timetable(student_id):
         completed_sessions=completed_sessions,
         pending_sessions=pending_sessions,
         weekly_progress=weekly_progress,
-        engagement=engagement
+        engagement=engagement,
+        reminder_enabled=reminder_enabled,
+        reminder_minutes_before=reminder_minutes_before
     )
 
 # ==========================================
@@ -2882,6 +3130,219 @@ def automatic_reschedule(student_id):
         url_for("student_timetable", student_id=student_id)
     )
 
+# ==========================================
+# UPDATE STUDY REMINDER PREFERENCES
+# ==========================================
+
+@app.route("/student/<int:student_id>/update-reminders", methods=["POST"])
+def update_reminders(student_id):
+
+    reminder_enabled = 1 if request.form.get("reminder_enabled") == "1" else 0
+
+    try:
+        reminder_minutes_before = int(
+            request.form.get("reminder_minutes_before", 15)
+        )
+    except ValueError:
+        return "Invalid reminder time", 400
+
+    if reminder_minutes_before not in (5, 10, 15, 30):
+        return "Invalid reminder interval", 400
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        INSERT INTO student_study_preferences (
+            student_id,
+            reminder_enabled,
+            reminder_minutes_before
+        )
+        VALUES (?, ?, ?)
+        ON CONFLICT(student_id)
+        DO UPDATE SET
+            reminder_enabled = excluded.reminder_enabled,
+            reminder_minutes_before = excluded.reminder_minutes_before
+    """, (
+        student_id,
+        reminder_enabled,
+        reminder_minutes_before
+    ))
+
+    connection.commit()
+    connection.close()
+
+    flash("Reminder preferences updated successfully!", "success")
+
+    return redirect(url_for(
+        "student_timetable",
+        student_id=student_id
+    ))
+
+# ==========================================
+# STUDENT RESCHEDULING HISTORY
+# ==========================================
+
+@app.route("/student/<int:student_id>/rescheduling-history")
+def rescheduling_history(student_id):
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        # Verify student
+        cursor.execute("""
+            SELECT student_id, name
+            FROM students
+            WHERE student_id = ?
+        """, (student_id,))
+
+        student = cursor.fetchone()
+
+        if not student:
+            return "Student not found", 404
+
+        # Retrieve rescheduling history
+        cursor.execute("""
+            SELECT
+                rh.history_id,
+                rh.session_id,
+                cs.subject_name,
+                ct.topic_name,
+                rh.original_date,
+                rh.original_start_time,
+                rh.original_end_time,
+                rh.new_date,
+                rh.new_start_time,
+                rh.new_end_time,
+                rh.reason,
+                rh.rescheduled_at
+            FROM rescheduling_history rh
+
+            JOIN study_sessions ss
+                ON rh.session_id = ss.session_id
+
+            JOIN topics t
+                ON ss.topic_id = t.topic_id
+
+            JOIN subjects s
+                ON t.subject_id = s.subject_id
+
+            LEFT JOIN curriculum_topics ct
+                ON t.curriculum_topic_id = ct.curriculum_topic_id
+
+            LEFT JOIN curriculum_subjects cs
+                ON ct.curriculum_subject_id = cs.curriculum_subject_id
+
+            WHERE rh.student_id = ?
+
+            ORDER BY rh.rescheduled_at DESC, rh.history_id DESC
+        """, (student_id,))
+
+        history = cursor.fetchall()
+
+        # Calculate statistics
+        total_rescheduled = len(history)
+
+        missed_rescheduled = sum(
+            1 for item in history if item[10] == "Missed"
+        )
+
+        skipped_rescheduled = sum(
+            1 for item in history if item[10] == "Skipped"
+        )
+
+        return render_template(
+            "rescheduling_history.html",
+            student=student,
+            history=history,
+            total_rescheduled=total_rescheduled,
+            missed_rescheduled=missed_rescheduled,
+            skipped_rescheduled=skipped_rescheduled
+        )
+
+    finally:
+        connection.close()
+
+
+@app.route("/admin/dashboard")
+@admin_required
+def admin_dashboard():
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        # Total students
+        cursor.execute("SELECT COUNT(*) FROM students")
+        total_students = cursor.fetchone()[0]
+
+        # Total subjects
+        cursor.execute("SELECT COUNT(*) FROM subjects")
+        total_subjects = cursor.fetchone()[0]
+
+        # Total topics
+        cursor.execute("SELECT COUNT(*) FROM topics")
+        total_topics = cursor.fetchone()[0]
+
+        # Total learning materials
+        cursor.execute("SELECT COUNT(*) FROM learning_materials")
+        total_materials = cursor.fetchone()[0]
+
+        # Recent registered students
+        cursor.execute("""
+            SELECT student_id, name, email, branch, semester
+            FROM students
+            ORDER BY student_id DESC
+            LIMIT 5
+        """)
+
+        recent_students = cursor.fetchall()
+
+    finally:
+        connection.close()
+
+    return render_template(
+        "admin_dashboard.html",
+        admin_name=session.get("admin_name"),
+        total_students=total_students,
+        total_subjects=total_subjects,
+        total_topics=total_topics,
+        total_materials=total_materials,
+        recent_students=recent_students
+    )
+
+# ==========================================
+# GENERATE STUDENT WEEKLY TIMETABLE
+# ==========================================
+
+@app.route(
+    "/student/<int:student_id>/generate-timetable",
+    methods=["POST"]
+)
+@student_required
+def generate_timetable_route(student_id):
+
+    if session.get("student_id") != student_id:
+        return "Access denied.", 403
+
+    try:
+        success, message = generate_weekly_timetable(student_id)
+
+        if success:
+            flash(message, "success")
+        else:
+            flash(message, "warning")
+
+    except Exception as error:
+        print("Timetable generation error:", error)
+        flash("Unable to generate timetable. Please try again.", "error")
+
+    return redirect(
+        url_for("student_timetable", student_id=student_id)
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)

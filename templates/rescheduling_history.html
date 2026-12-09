@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Rescheduling History</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f7fb;
+            color: #263248;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #718096;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            background: #2563eb;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 8px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .stat-card h3 {
+            color: #718096;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 30px;
+        }
+
+        .history-section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .history-section h2 {
+            margin-bottom: 20px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 950px;
+        }
+
+        th, td {
+            padding: 16px 12px;
+            text-align: left;
+            border-bottom: 1px solid #edf0f5;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f7f9fc;
+            color: #526078;
+        }
+
+        tr:hover {
+            background: #fafcff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .missed {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .skipped {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 50px 20px;
+            color: #718096;
+        }
+
+        .empty h3 {
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+
+        <div>
+            <h1>📅 Rescheduling History</h1>
+            <p>
+                Student: {{ student[1] }}
+            </p>
+            <p>
+                Track your previous and revised study schedules.
+            </p>
+        </div>
+
+        <a class="back-btn"
+           href="{{ url_for('student_timetable', student_id=student[0]) }}">
+            ← Back to Timetable
+        </a>
+
+    </div>
+
+
+    <!-- STATISTICS -->
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h3>Total Rescheduled Sessions</h3>
+            <h2>{{ total_rescheduled }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <h3>Missed Sessions Rescheduled</h3>
+            <h2>{{ missed_rescheduled }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <h3>Skipped Sessions Rescheduled</h3>
+            <h2>{{ skipped_rescheduled }}</h2>
+        </div>
+
+    </div>
+
+
+    <!-- HISTORY TABLE -->
+
+    <div class="history-section">
+
+        <h2>Rescheduling Records</h2>
+
+        {% if history %}
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Session ID</th>
+                        <th>Subject</th>
+                        <th>Topic</th>
+                        <th>Original Schedule</th>
+                        <th>Revised Schedule</th>
+                        <th>Reason</th>
+                        <th>Rescheduled At</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in history %}
+
+                    <tr>
+
+                        <td>#{{ item[1] }}</td>
+
+                        <td>{{ item[2] or 'N/A' }}</td>
+
+                        <td>{{ item[3] or 'N/A' }}</td>
+
+                        <td>
+                            <strong>{{ item[4] }}</strong><br>
+                            {{ item[5] or 'N/A' }}
+                            – {{ item[6] or 'N/A' }}
+                        </td>
+
+                        <td>
+                            <strong>{{ item[7] }}</strong><br>
+                            {{ item[8] or 'N/A' }}
+                            – {{ item[9] or 'N/A' }}
+                        </td>
+
+                        <td>
+
+                            {% if item[10] == 'Missed' %}
+
+                                <span class="badge missed">
+                                    Missed
+                                </span>
+
+                            {% elif item[10] == 'Skipped' %}
+
+                                <span class="badge skipped">
+                                    Skipped
+                                </span>
+
+                            {% else %}
+
+                                {{ item[10] }}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>{{ item[11] }}</td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty">
+
+            <h3>📭 No Rescheduling History</h3>
+
+            <p>
+                You haven't rescheduled any study sessions yet.
+                Your future rescheduling records will appear here.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>

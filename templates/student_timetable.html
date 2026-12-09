@@ -264,6 +264,24 @@
 
     <div class="header">
         <h1>📚 My Weekly Study Timetable</h1>
+        <form method="POST"
+      action="{{ url_for('generate_timetable_route', student_id=student[0]) }}"
+      style="margin: 20px 0;">
+
+    <button type="submit"
+            style="
+                background: #198754;
+                color: white;
+                padding: 12px 22px;
+                border: none;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: bold;
+            ">
+        ⚡ Generate My Weekly Timetable
+    </button>
+
+</form>
 
         <p>Welcome, {{ student[1] }}</p>
 
@@ -272,8 +290,25 @@
             –
             {{ last_day.strftime('%d %b %Y') }}
         </p>
-    </div>
-    <div class="stats">
+   </div>
+
+<!-- Rescheduling History Button -->
+<div style="margin-bottom: 20px;">
+    <a href="{{ url_for('rescheduling_history', student_id=student[0]) }}"
+       style="
+           display: inline-block;
+           padding: 12px 20px;
+           background: #6f42c1;
+           color: white;
+           text-decoration: none;
+           border-radius: 8px;
+           font-weight: bold;
+       ">
+        📅 View Rescheduling History
+    </a>
+</div>
+
+<div class="stats">
 
     <div class="stat-card">
         <h3>Total Sessions</h3>
@@ -331,6 +366,54 @@
         <p>Great work! Keep maintaining your study routine.</p>
     {% endif %}
 </div>
+<!-- Smart Reminder Settings -->
+<div class="auto-reschedule-section reminder-section">
+    <form method="POST"
+      action="{{ url_for('update_reminders', student_id=student[0]) }}">
+
+    <h3>🔔 Smart Study Reminders</h3>
+
+    <p>Get notified before your scheduled study sessions.</p>
+
+   <div style="margin-bottom: 15px;">
+    <label>
+        <input
+            type="checkbox"
+            id="reminderToggle"
+            name="reminder_enabled"
+            value="1"
+            {% if reminder_enabled %}checked{% endif %}
+        >
+        Enable Study Reminders
+    </label>
+</div>
+
+    <div style="margin-bottom: 15px;">
+        <label for="reminderMinutes">
+            Remind me before:
+        </label>
+<select
+    id="reminderMinutes"
+    name="reminder_minutes_before"
+>
+    <option value="5" {% if reminder_minutes_before == 5 %}selected{% endif %}>5 minutes</option>
+    <option value="10" {% if reminder_minutes_before == 10 %}selected{% endif %}>10 minutes</option>
+    <option value="15" {% if reminder_minutes_before == 15 %}selected{% endif %}>15 minutes</option>
+    <option value="30" {% if reminder_minutes_before == 30 %}selected{% endif %}>30 minutes</option>
+</select>
+    </div>
+
+    <button type="button" class="auto-reschedule-btn" id="testReminder">
+        🔊 Test Alarm
+    </button>
+    <button type="submit" class="auto-reschedule-btn">
+    💾 Save Reminder Settings
+</button>
+</form>
+
+    <p id="reminderStatus">Reminder settings loaded.</p>
+
+</div>
     <div class="auto-reschedule-section">
 
     <h3>🔄 Smart Timetable Adjustment</h3>
@@ -373,7 +456,14 @@
 
             {% endif %}
 
-            <div class="session">
+            <div class="session"
+     data-session-id="{{ session[0] }}"
+     data-session-date="{{ session[1] }}"
+     data-start-time="{{ session[2] }}"
+     data-end-time="{{ session[3] }}"
+     data-status="{{ session[5] }}"
+     data-topic="{{ session[6] }}"
+     data-subject="{{ session[7] }}">
 
                 <h3>{{ session[6] }}</h3>
 
@@ -468,6 +558,294 @@
     </a>
 
 </div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const reminderToggle = document.getElementById("reminderToggle");
+    const reminderMinutes = document.getElementById("reminderMinutes");
+    const testReminder = document.getElementById("testReminder");
+    const reminderStatus = document.getElementById("reminderStatus");
+
+    const sessions = document.querySelectorAll(
+        ".session[data-session-id]"
+    );
+
+    if (!reminderToggle || !reminderMinutes ||
+        !testReminder || !reminderStatus) {
+        console.error("Reminder elements not found.");
+        return;
+    }
+
+    const notifiedSessions = new Set();
+    const alarmedSessions = new Set();
+
+    let audioContext = null;
+
+    // Create audio context after user interaction
+    async function unlockAudio() {
+        try {
+            if (!audioContext) {
+                audioContext = new (
+                    window.AudioContext ||
+                    window.webkitAudioContext
+                )();
+            }
+
+            if (audioContext.state === "suspended") {
+                await audioContext.resume();
+            }
+
+            return true;
+
+        } catch (error) {
+            console.error("Audio initialization failed:", error);
+            return false;
+        }
+    }
+
+    // Reliable short alarm with multiple beeps
+    async function playAlarm() {
+
+        const unlocked = await unlockAudio();
+
+        if (!unlocked) {
+            reminderStatus.textContent =
+                "Unable to start audio. Click Test Alarm first.";
+            return;
+        }
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = 880;
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        const now = audioContext.currentTime;
+
+        gain.gain.setValueAtTime(0, now);
+
+        for (let i = 0; i < 5; i++) {
+            const start = now + i * 0.45;
+
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(0.3, start + 0.05);
+            gain.gain.setValueAtTime(0.3, start + 0.25);
+            gain.gain.linearRampToValueAtTime(0, start + 0.30);
+        }
+
+        oscillator.start(now);
+        oscillator.stop(now + 2.3);
+    }
+
+    // Visible in-page reminder
+    function showInPageReminder(title, message) {
+
+        let box = document.getElementById("studyReminderPopup");
+
+        if (!box) {
+            box = document.createElement("div");
+            box.id = "studyReminderPopup";
+
+            box.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                width: 320px;
+                background: #243b72;
+                color: white;
+                padding: 20px;
+                border-radius: 12px;
+                z-index: 99999;
+                box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+                font-family: Arial, sans-serif;
+            `;
+
+            document.body.appendChild(box);
+        }
+
+        box.innerHTML = `
+            <strong>${title}</strong>
+            <p style="margin:10px 0;">${message}</p>
+            <button id="closeStudyReminder"
+                style="padding:8px 15px;cursor:pointer;">
+                Dismiss
+            </button>
+        `;
+
+        document.getElementById("closeStudyReminder")
+            .addEventListener("click", function () {
+                box.remove();
+            });
+    }
+
+    // Browser notification
+    function showNotification(title, message) {
+
+        if (!("Notification" in window)) {
+            return;
+        }
+
+        if (Notification.permission === "granted") {
+
+            try {
+                const notification = new Notification(title, {
+                    body: message,
+                    requireInteraction: true
+                });
+
+                notification.onclick = function () {
+                    window.focus();
+                    notification.close();
+                };
+
+            } catch (error) {
+                console.error("Notification error:", error);
+            }
+        }
+    }
+
+    // Combined reminder
+    function sendReminder(title, message, playSound = false) {
+
+        showInPageReminder(title, message);
+        showNotification(title, message);
+
+        if (playSound) {
+            playAlarm();
+        }
+
+        reminderStatus.textContent = title + ": " + message;
+    }
+
+    // Test alarm
+    testReminder.addEventListener("click", async function () {
+
+        const unlocked = await unlockAudio();
+
+        if (unlocked) {
+            await playAlarm();
+
+            reminderStatus.textContent =
+                "Test alarm played successfully!";
+        }
+
+        if ("Notification" in window &&
+            Notification.permission === "default") {
+
+            await Notification.requestPermission();
+        }
+
+        showInPageReminder(
+            "Reminder Test",
+            "Your study reminder system is active."
+        );
+
+        showNotification(
+            "Study Planner Test",
+            "Your reminder system is working!"
+        );
+    });
+
+    // Request notification permission if needed
+    if ("Notification" in window &&
+        Notification.permission === "default") {
+
+        Notification.requestPermission();
+    }
+
+    // Check scheduled sessions
+    function checkStudyReminders() {
+
+        if (!reminderToggle.checked) {
+            return;
+        }
+
+        const now = new Date();
+        const reminderTime = Number(reminderMinutes.value);
+
+        sessions.forEach(session => {
+
+            const sessionId = session.dataset.sessionId;
+            const status = session.dataset.status;
+
+            if (!["Pending", "In Progress"].includes(status)) {
+                return;
+            }
+
+            const scheduledDate = session.dataset.sessionDate;
+            const startTime = session.dataset.startTime;
+
+           if (
+    !scheduledDate ||
+    !startTime ||
+    startTime === "None" ||
+    startTime === "null" ||
+    startTime.trim() === ""
+) {
+    return;
+}
+
+            const sessionStart = new Date(
+                scheduledDate + "T" + startTime + ":00"
+            );
+
+            if (isNaN(sessionStart.getTime())) {
+                console.error("Invalid session date:", sessionId);
+                return;
+            }
+
+            const minutesRemaining =
+                (sessionStart.getTime() - now.getTime()) / 60000;
+
+            const topic = session.dataset.topic;
+            const subject = session.dataset.subject;
+
+            // Advance reminder
+            if (
+                minutesRemaining > 0 &&
+                minutesRemaining <= reminderTime &&
+                !notifiedSessions.has(sessionId)
+            ) {
+
+                notifiedSessions.add(sessionId);
+
+                sendReminder(
+                    "📚 Upcoming Study Session",
+                    topic + " (" + subject + ") starts in " +
+                    Math.ceil(minutesRemaining) + " minutes."
+                );
+            }
+
+            // Session-start alarm
+            // Wider detection window prevents missed timer checks
+            if (
+                minutesRemaining <= 0 &&
+                minutesRemaining > -5 &&
+                !alarmedSessions.has(sessionId)
+            ) {
+
+                alarmedSessions.add(sessionId);
+
+                sendReminder(
+                    "⏰ Study Session Started",
+                    "It's time to study " + topic + "!",
+                    true
+                );
+            }
+        });
+    }
+
+    // Initial check
+    checkStudyReminders();
+
+    // Check every 5 seconds
+    setInterval(checkStudyReminders, 5000);
+
+});
+</script>
 
 </body>
 </html>

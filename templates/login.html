@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Adaptive Study Planner</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #F7F5EF;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #292D2A;
+        }
+
+        nav {
+            padding: 22px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            font-size: 19px;
+            font-weight: 700;
+            color: #24483F;
+        }
+
+        .brand span {
+            color: #C47B61;
+        }
+
+        nav a {
+            color: #24483F;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 20px 60px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 440px;
+            background: white;
+            padding: 42px;
+            border-radius: 18px;
+            box-shadow: 0 15px 45px rgba(36,72,63,0.07);
+            border: 1px solid #EAECE5;
+        }
+
+        .icon {
+            width: 55px;
+            height: 55px;
+            border-radius: 14px;
+            background: #E8EEE7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 25px;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            color: #24483F;
+            font-size: 32px;
+            margin-bottom: 9px;
+        }
+
+        .subtitle {
+            color: #899087;
+            font-size: 14px;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 21px;
+        }
+
+        label {
+            display: block;
+            color: #39463F;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #DDE3DA;
+            border-radius: 9px;
+            background: #FCFCFA;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #668875;
+            box-shadow: 0 0 0 3px rgba(103,136,117,0.12);
+        }
+
+        .password-wrap {
+            position: relative;
+        }
+
+        .password-wrap input {
+            padding-right: 65px;
+        }
+
+        .toggle {
+            position: absolute;
+            right: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: none;
+            color: #668875;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: #24483F;
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-family: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 7px;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: #315D4F;
+            transform: translateY(-1px);
+        }
+
+        .message {
+            padding: 13px;
+            border-radius: 9px;
+            margin-bottom: 20px;
+            background: #FCEBE5;
+            color: #98543E;
+            font-size: 13px;
+        }
+
+        .register-link {
+            text-align: center;
+            margin-top: 24px;
+            color: #858B83;
+            font-size: 13px;
+        }
+
+        .register-link a {
+            color: #24483F;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        footer {
+            text-align: center;
+            padding: 22px;
+            color: #969B91;
+            font-size: 12px;
+        }
+
+        @media(max-width: 480px) {
+            .login-card {
+                padding: 28px 23px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <div class="brand">Adaptive<span>.</span> Study Planner</div>
+        <a href="/register">Create Account</a>
+    </nav>
+
+    <main class="main">
+
+        <section class="login-card">
+
+            <div class="icon">📚</div>
+
+            <h1>Welcome back.</h1>
+
+            <p class="subtitle">
+                Sign in to continue your personalized learning journey.
+            </p>
+
+            {% if message %}
+                <div class="message">{{ message }}</div>
+            {% endif %}
+
+            <form method="POST" action="/login">
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        autocomplete="email"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+
+                    <div class="password-wrap">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required>
+
+                        <button
+                            type="button"
+                            class="toggle"
+                            onclick="togglePassword()">
+                            Show
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn">
+                    Sign In
+                </button>
+
+            </form>
+
+            <div class="register-link">
+                Don't have an account?
+                <a href="/register">Create one</a>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        Adaptive Study Planner · KTU Academic Project 2026–2027
+    </footer>
+
+    <script>
+        function togglePassword() {
+            const field = document.getElementById("password");
+            const button = document.querySelector(".toggle");
+
+            if (field.type === "password") {
+                field.type = "text";
+                button.textContent = "Hide";
+            } else {
+                field.type = "password";
+                button.textContent = "Show";
+            }
+        }
+    </script>
+
+</body>
+</html>
