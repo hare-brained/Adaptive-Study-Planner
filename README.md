@@ -1,1 +1,1 @@
-ML based Adaprive study planner for KTU students.
+ML based Adaptive study planner for KTU students.
