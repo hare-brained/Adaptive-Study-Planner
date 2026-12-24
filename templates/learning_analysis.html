@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learning Analysis | Adaptive Study Planner</title>
+    <style>
+        body {
+            margin: 0;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: Arial, sans-serif;
+        }
+
+        main {
+            max-width: 760px;
+            margin: 36px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            padding: 28px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #0000000a;
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #24483F;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 14px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .metric:last-child {
+            border-bottom: 0;
+        }
+
+        .error {
+            color: #9f1239;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+</head>
+<body>
+{% include "_navigation.html" %}
+
+<main>
+    <section class="card">
+        <h1>GATE Learning Analysis</h1>
+        <p><strong>Subject:</strong> {{ subject_name }}</p>
+        <p><strong>Topic:</strong> {{ topic_name }}</p>
+
+        {% if missing %}
+            <h2 class="error">More learning data is needed</h2>
+            <p>Complete assessments, quizzes, and study sessions to calculate a prediction.</p>
+            <ul>
+                {% for feature in missing %}
+                    <li>{{ feature }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            {% if imputed_features %}
+            <p>
+                Some optional measurements were unavailable and median-imputed:
+                {{ imputed_features|join(", ") }}.
+            </p>
+            {% endif %}
+            <div class="metric">
+                <span>Prediction</span>
+                <strong>{{ prediction }}</strong>
+            </div>
+            <div class="metric">
+                <span>Learning risk</span>
+                <strong>{{ risk_percentage }}%</strong>
+            </div>
+            <div class="metric">
+                <span>Priority score</span>
+                <strong>{{ priority_score }}</strong>
+            </div>
+            <div class="metric">
+                <span>Priority level</span>
+                <strong>{{ priority_level }}</strong>
+            </div>
+        {% endif %}
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
+</body>
+</html>

@@ -405,16 +405,18 @@
             }
         }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% include "_navigation.html" %}
 
 <nav class="navbar">
 
     <h2>📚 Adaptive Study Planner</h2>
 
     <div class="nav-links">
-        <a href="/">Admin Dashboard</a>
+        <a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a>
         <a href="/students">Students</a>
         <a href="{{ url_for('student_curriculum', student_id=student_id) }}">
             My Curriculum
@@ -533,14 +535,6 @@
                                     Study Sessions
                                 </a>
 
-                                <a class="action-btn secondary"
-                                   href="{{ url_for(
-                                       'manage_questions',
-                                       topic_id=topic.topic_id
-                                   ) }}">
-                                    Questions
-                                </a>
-
                                 <a class="action-btn"
                                    href="{{ url_for(
                                        'take_quiz',
@@ -559,14 +553,16 @@
                                     Analyse
                                 </a>
 
-                               <a class="action-btn secondary"
-   href="{{ url_for(
-       'student_practice',
-       student_id=student_id,
-       curriculum_topic_id=topic.curriculum_topic_id
-   ) }}">
-    ✏️ Practice Problems
-</a>
+                                {% if topic.curriculum_topic_id %}
+                                    <a class="action-btn secondary"
+                                       href="{{ url_for(
+                                           'student_practice',
+                                           student_id=student_id,
+                                           curriculum_topic_id=topic.curriculum_topic_id
+                                       ) }}">
+                                        Practice Problems
+                                    </a>
+                                {% endif %}
 
                             </div>
                             <div class="materials-box">
@@ -681,8 +677,9 @@
 </main>
 
 <footer>
-    Adaptive Study Planner | KTU CSE Project 2026–2027
+    Adaptive Study Planner | GATE preparation
 </footer>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>

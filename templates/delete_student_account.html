@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delete Account | Adaptive Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <style>
+        body {
+            min-height: 100vh;
+            background: #F8F7F0;
+            color: #25372F;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .delete-page {
+            display: grid;
+            min-height: calc(100vh - 76px);
+            place-items: center;
+            padding: 32px 20px;
+        }
+
+        .delete-card {
+            width: min(100%, 560px);
+            padding: 36px;
+            border: 1px solid #E7EAE2;
+            border-radius: 18px;
+            background: #FFFFFF;
+            box-shadow: 0 8px 28px rgba(24, 61, 50, 0.06);
+        }
+
+        .delete-card h1 {
+            margin-bottom: 12px;
+            color: #183D32;
+            font-family: 'Playfair Display', serif;
+            font-size: 30px;
+        }
+
+        .delete-card p,
+        .delete-card li {
+            color: #59665E;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .delete-card ul {
+            margin: 16px 0 20px;
+            padding-left: 22px;
+        }
+
+        .delete-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin-top: 26px;
+        }
+
+        .delete-actions a,
+        .delete-actions button {
+            min-height: 44px;
+            padding: 12px 16px;
+            border-radius: 9px;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .keep-account {
+            border: 1px solid #DCE4DA;
+            color: #24483F;
+        }
+
+        .confirm-delete {
+            border: 0;
+            background: #8C493C;
+            color: #FFFFFF;
+            cursor: pointer;
+        }
+
+        .confirm-delete:hover {
+            background: #713A31;
+        }
+
+        @media (max-width: 520px) {
+            .delete-card {
+                padding: 26px 22px;
+            }
+
+            .delete-actions {
+                align-items: stretch;
+                flex-direction: column-reverse;
+            }
+
+            .delete-actions a,
+            .delete-actions button {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    {% include "_navigation.html" %}
+
+    <main class="delete-page">
+        <section class="delete-card" aria-labelledby="delete-title">
+            <h1 id="delete-title">Delete your account?</h1>
+            <p>
+                This permanently deletes the account for
+                <strong>{{ student[1] }}</strong> and its personal learning data:
+            </p>
+            <ul>
+                <li>Your subjects, topics, and study timetable</li>
+                <li>Quiz, assessment, and practice history</li>
+                <li>Your study preferences and availability</li>
+            </ul>
+            <p>
+                Shared curriculum, learning materials, and practice resources
+                will not be deleted. This action cannot be undone.
+            </p>
+
+            <div class="delete-actions">
+                <a class="keep-account"
+                   href="{{ url_for('student_curriculum', student_id=student[0]) }}">
+                    Keep my account
+                </a>
+                <form method="post"
+                      action="{{ url_for('delete_student_account', student_id=student[0]) }}">
+                    <input type="hidden" name="confirm_delete" value="yes">
+                    <button class="confirm-delete" type="submit">
+                        Yes, permanently delete my account
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
+</body>
+</html>

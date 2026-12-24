@@ -24,7 +24,7 @@ def predict_student_topic(student_id, topic_id):
         )
 
         # 3. Check missing features
-        if missing:
+        if features is None:
             return {
                 "success": False,
                 "missing_features": missing
@@ -54,7 +54,8 @@ def predict_student_topic(student_id, topic_id):
             "prediction": int(prediction),
             "risk_probability": float(probability),
             "priority_score": float(priority_score),
-            "priority_level": priority_level
+            "priority_level": priority_level,
+            "imputed_features": missing
         }
 
     finally:

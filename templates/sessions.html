@@ -131,9 +131,11 @@
             }
         }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% include "_navigation.html" %}
 
 <nav>
     <h2>📚 Adaptive Study Planner</h2>
@@ -151,7 +153,8 @@
 
     <p>
         <a class="back"
-           href="{{ url_for('manage_topics', subject_id=topic[2] and request.view_args.get('subject_id', 0)) }}">
+           href="{{ url_for('manage_topics', subject_id=topic[5]) }}">
+            ← Back to Topics
         </a>
     </p>
 
@@ -275,5 +278,6 @@
 
 </div>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>

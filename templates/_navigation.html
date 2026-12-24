@@ -1,0 +1,36 @@
+<nav class="site-nav" aria-label="Main navigation">
+    <a class="site-nav__brand"
+       href="{% if public_navigation %}{{ url_for('login') }}{% elif session.get('role') == 'admin' %}{{ url_for('admin_dashboard') }}{% elif session.get('role') == 'student' and session.get('student_id') %}{{ url_for('student_curriculum', student_id=session.get('student_id')) }}{% else %}{{ url_for('login') }}{% endif %}">
+        Adaptive<span>.</span> Study Planner
+    </a>
+    <button class="site-nav__toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="site-nav-links"
+            aria-label="Open navigation">
+        <span aria-hidden="true">☰</span>
+    </button>
+    <div class="site-nav__links" id="site-nav-links">
+        {% if public_navigation %}
+            <a class="site-nav__link" href="{{ url_for(public_nav_target) }}">{{ public_nav_label }}</a>
+        {% elif session.get('role') == 'admin' %}
+            <a class="site-nav__link" href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a>
+            <a class="site-nav__link" href="{{ url_for('students') }}">Students</a>
+            <a class="site-nav__link" href="{{ url_for('manage_learning_materials') }}">Learning Materials</a>
+            <a class="site-nav__link" href="{{ url_for('manage_practice_problems') }}">Practice Problems</a>
+        {% elif session.get('role') == 'student' and session.get('student_id') %}
+            <a class="site-nav__link" href="{{ url_for('student_curriculum', student_id=session.get('student_id')) }}">My Curriculum</a>
+            <a class="site-nav__link" href="{{ url_for('student_timetable', student_id=session.get('student_id')) }}">Timetable</a>
+            <a class="site-nav__link" href="{{ url_for('practice_history', student_id=session.get('student_id')) }}">Practice History</a>
+            <a class="site-nav__link" href="{{ url_for('practice_analysis', student_id=session.get('student_id')) }}">Performance Analysis</a>
+            <a class="site-nav__link" href="{{ url_for('study_preferences', student_id=session.get('student_id')) }}">Study Preferences</a>
+            <a class="site-nav__link" href="{{ url_for('prediction_history', student_id=session.get('student_id')) }}">Predictions</a>
+        {% else %}
+            <a class="site-nav__link" href="{{ url_for('login') }}">Sign In</a>
+            <a class="site-nav__link" href="{{ url_for('register') }}">Register</a>
+        {% endif %}
+        {% if session.get('role') and not public_navigation %}
+            <a class="site-nav__link" href="{{ url_for('logout') }}">Sign Out</a>
+        {% endif %}
+    </div>
+</nav>

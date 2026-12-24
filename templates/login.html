@@ -170,6 +170,11 @@
             font-size: 13px;
         }
 
+        .message-success {
+            background: #E8EEE7;
+            color: #24483F;
+        }
+
         .register-link {
             text-align: center;
             margin-top: 24px;
@@ -200,9 +205,14 @@
             }
         }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% set public_navigation = true %}
+{% set public_nav_target = 'register' %}
+{% set public_nav_label = 'Register' %}
+{% include "_navigation.html" %}
 
     <nav>
         <div class="brand">Adaptive<span>.</span> Study Planner</div>
@@ -220,6 +230,14 @@
             <p class="subtitle">
                 Sign in to continue your personalized learning journey.
             </p>
+
+            {% with notices = get_flashed_messages(with_categories=true) %}
+                {% for category, notice in notices %}
+                    <div class="message{% if category == 'success' %} message-success{% endif %}">
+                        {{ notice }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
 
             {% if message %}
                 <div class="message">{{ message }}</div>
@@ -270,12 +288,16 @@
                 <a href="/register">Create one</a>
             </div>
 
+            <div class="register-link">
+                <a href="{{ url_for('forgot_password') }}">Forgot your password?</a>
+            </div>
+
         </section>
 
     </main>
 
     <footer>
-        Adaptive Study Planner · KTU Academic Project 2026–2027
+        Adaptive Study Planner · GATE preparation
     </footer>
 
     <script>
@@ -293,5 +315,6 @@
         }
     </script>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>

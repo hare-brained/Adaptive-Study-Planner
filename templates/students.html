@@ -123,10 +123,95 @@
             background: #1d4ed8;
         }
 
+        .student-search {
+            width: min(100%, 360px);
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        .delete-student-button {
+            padding: 9px 12px;
+            border: 0;
+            border-radius: 7px;
+            background: #b91c1c;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .delete-student-button:hover {
+            background: #991b1b;
+        }
+
+        .flash-message {
+            margin-bottom: 18px;
+            padding: 12px 15px;
+            border-radius: 8px;
+        }
+
+        .flash-success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .flash-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .modal-backdrop[hidden] {
+            display: none;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            z-index: 20;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.62);
+        }
+
+        .delete-modal {
+            width: min(100%, 520px);
+            padding: 26px;
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.25);
+        }
+
+        .delete-modal h2 {
+            margin-bottom: 12px;
+        }
+
+        .delete-modal p {
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .cancel-delete {
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: white;
+            cursor: pointer;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 650px;
+            min-width: 850px;
         }
 
         th, td {
@@ -151,7 +236,7 @@
             font-weight: bold;
         }
 
-        .branch {
+        .paper {
             background: #dcfce7;
             color: #166534;
             padding: 5px 10px;
@@ -200,16 +285,18 @@
             }
         }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% include "_navigation.html" %}
 
     <nav class="navbar">
         <h2>📚 Adaptive Study Planner</h2>
 
         <div class="nav-links">
-            <a href="/">Dashboard</a>
-            <a href="/register">Register Student</a>
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_add_student') }}">Register Student</a>
             <a href="/students">Students</a>
         </div>
     </nav>
@@ -221,17 +308,29 @@
             <p>Manage and view students registered in the study planner.</p>
         </div>
 
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}" role="status">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
         <div class="stats-card">
             <p>Total Registered Students</p>
-            <h2>{{ students|length }}</h2>
+            <h2 id="student-count">{{ students|length }}</h2>
         </div>
 
         <section class="table-container">
 
             <div class="table-heading">
                 <h2>Student Directory</h2>
-                <a href="/register" class="btn">+ Add Student</a>
+                <a href="{{ url_for('admin_add_student') }}" class="btn">+ Add Student</a>
             </div>
+
+            <label for="student-search">Search students</label>
+            <input id="student-search" class="student-search" type="search"
+                   placeholder="Search by name, email, or GATE paper">
 
             {% if students %}
 
@@ -241,25 +340,36 @@
                         <th>ID</th>
                         <th>Name</th>
                         <th>Email</th>
-                        <th>Branch</th>
-                        <th>Semester</th>
+                        <th>GATE Paper</th>
+                        <th>Target Year</th>
+                        <th>Registered</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     {% for student in students %}
-                    <tr>
+                    <tr class="student-row"
+                        data-search="{{ student[1] }} {{ student[2] }} {{ student[3] }}">
                         <td class="student-id">{{ student[0] }}</td>
                         <td>{{ student[1] }}</td>
                         <td>{{ student[2] }}</td>
-                        <td><span class="branch">{{ student[3]|upper }}</span></td>
-                        <td>{{ student[4] }}</td>
+                        <td><span class="paper">{{ student[3] }}</span></td>
+                        <td>{{ student[4] or "Not set" }}</td>
+                        <td>{{ student[5] or "Not available" }}</td>
                         <td>
-    <a href="{{ url_for('manage_subjects', student_id=student[0]) }}">
-        Manage Subjects
-    </a>
-</td>
+                            <a href="{{ url_for('manage_subjects', student_id=student[0]) }}">
+                                Manage Subjects
+                            </a>
+                            <button class="delete-student-button" type="button"
+                                    data-student-id="{{ student[0] }}"
+                                    data-student-name="{{ student[1] }}"
+                                    data-student-email="{{ student[2] }}"
+                                    data-student-paper="{{ student[3] }}"
+                                    data-delete-url="{{ url_for('admin_delete_student', student_id=student[0]) }}">
+                                Delete
+                            </button>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -278,9 +388,74 @@
 
     </main>
 
+    <div id="delete-modal" class="modal-backdrop" hidden>
+        <section class="delete-modal" role="dialog" aria-modal="true"
+                 aria-labelledby="delete-modal-title">
+            <h2 id="delete-modal-title">Delete Student</h2>
+            <p>Are you sure you want to permanently delete this student and all associated data? This action cannot be undone.</p>
+            <p><strong>Student Name:</strong> <span id="delete-student-name"></span></p>
+            <p><strong>Student Email:</strong> <span id="delete-student-email"></span></p>
+            <p><strong>Selected GATE Paper:</strong> <span id="delete-student-paper"></span></p>
+            <form id="delete-student-form" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="confirm_delete" value="yes">
+                <div class="modal-actions">
+                    <button id="cancel-delete" class="cancel-delete" type="button">
+                        Cancel
+                    </button>
+                    <button class="delete-student-button" type="submit">
+                        Permanently Delete
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+
     <footer>
-        Adaptive Study Planner | KTU CSE Project 2026–2027
+        Adaptive Study Planner | GATE preparation
     </footer>
 
+<script>
+    const searchInput = document.getElementById("student-search");
+    const studentRows = Array.from(document.querySelectorAll(".student-row"));
+    searchInput.addEventListener("input", () => {
+        const query = searchInput.value.trim().toLocaleLowerCase();
+        studentRows.forEach((row) => {
+            row.hidden = !row.dataset.search.toLocaleLowerCase().includes(query);
+        });
+    });
+
+    const deleteModal = document.getElementById("delete-modal");
+    const deleteForm = document.getElementById("delete-student-form");
+    const cancelDelete = document.getElementById("cancel-delete");
+    document.querySelectorAll(".delete-student-button[data-delete-url]")
+        .forEach((button) => {
+            button.addEventListener("click", () => {
+                deleteForm.action = button.dataset.deleteUrl;
+                document.getElementById("delete-student-name").textContent =
+                    button.dataset.studentName;
+                document.getElementById("delete-student-email").textContent =
+                    button.dataset.studentEmail;
+                document.getElementById("delete-student-paper").textContent =
+                    button.dataset.studentPaper;
+                deleteModal.hidden = false;
+                cancelDelete.focus();
+            });
+        });
+    cancelDelete.addEventListener("click", () => {
+        deleteModal.hidden = true;
+    });
+    deleteModal.addEventListener("click", (event) => {
+        if (event.target === deleteModal) {
+            deleteModal.hidden = true;
+        }
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !deleteModal.hidden) {
+            deleteModal.hidden = true;
+        }
+    });
+</script>
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>

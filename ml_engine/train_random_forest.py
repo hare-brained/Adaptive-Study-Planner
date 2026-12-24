@@ -2,6 +2,8 @@
 import pandas as pd
 import joblib
 
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
     accuracy_score,
@@ -24,14 +26,17 @@ X_test = test_data.drop(columns=["target"])
 y_test = test_data["target"]
 
 # 3. Create Random Forest model
-model = RandomForestClassifier(
-    n_estimators=200,
-    max_depth=8,
-    min_samples_leaf=5,
-    class_weight="balanced",
-    random_state=42,
-    n_jobs=-1
-)
+model = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("classifier", RandomForestClassifier(
+        n_estimators=200,
+        max_depth=8,
+        min_samples_leaf=5,
+        class_weight="balanced",
+        random_state=42,
+        n_jobs=-1
+    ))
+])
 
 # 4. Train the model
 model.fit(X_train, y_train)

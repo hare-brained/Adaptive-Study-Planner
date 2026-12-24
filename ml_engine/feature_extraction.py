@@ -183,16 +183,11 @@ def extract_features(connection, student_id, topic_id,
         if value is None
     ]
 
-    if missing_features:
-        return features, missing_features
-
-    # =====================================
-    # 8. CREATE MODEL INPUT
-    # =====================================
-
+    # Keep optional measurements as NaN so the trained model pipeline can
+    # impute them. Assessment history and topic difficulty remain required.
     input_data = pd.DataFrame(
         [features],
         columns=FEATURE_COLUMNS
     )
 
-    return input_data, []
+    return input_data, missing_features

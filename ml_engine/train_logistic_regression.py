@@ -3,6 +3,7 @@ import pandas as pd
 import joblib
 
 from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 
@@ -28,6 +29,7 @@ y_test = test_data["target"]
 
 # 3. Create preprocessing + ML pipeline
 model = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
     ("scaler", StandardScaler()),
     ("classifier", LogisticRegression(
         class_weight="balanced",

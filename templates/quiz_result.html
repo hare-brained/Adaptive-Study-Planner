@@ -48,9 +48,11 @@
         }
 
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% include "_navigation.html" %}
 
 <nav>
     <h2>📚 Adaptive Study Planner</h2>
@@ -119,5 +121,6 @@
 
 </div>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>

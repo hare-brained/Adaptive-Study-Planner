@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Adaptive Study Planner | Dashboard</title>
+    <title>GATE Adaptive Study Planner | Dashboard</title>
 
     <style>
         * {
@@ -153,13 +153,15 @@
             }
         }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% include "_navigation.html" %}
 
 <div class="header">
-    <h1>Adaptive Study Planner</h1>
-    <p>Learning-gap detection and intelligent study prioritization</p>
+    <h1>GATE Adaptive Study Planner</h1>
+    <p>Paper-specific preparation, learning-gap estimates, and study priorities</p>
 </div>
 
 <div class="container">
@@ -168,7 +170,7 @@
 
     <div class="actions">
 
-        <a href="/register" class="btn">
+        <a href="{{ url_for('admin_add_student') }}" class="btn">
             + Register Student
         </a>
 
@@ -176,9 +178,20 @@
             View Students
         </a>
 
-        <a href="/student/1/predictions" class="btn secondary">
-            Prediction History
-        </a>
+        {% if session.get('role') == 'student' and session.get('student_id') %}
+            <a href="{{ url_for('prediction_history', student_id=session.get('student_id')) }}"
+               class="btn secondary">
+                Prediction History
+            </a>
+        {% elif session.get('role') == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}" class="btn secondary">
+                Admin Dashboard
+            </a>
+        {% else %}
+            <a href="{{ url_for('login') }}" class="btn secondary">
+                Sign In
+            </a>
+        {% endif %}
 
     </div>
 
@@ -210,11 +223,11 @@
     </div>
 
 
-    <!-- STUDENT ACADEMIC DETAILS -->
+    <!-- STUDENT GATE PREPARATION -->
 
     <div class="section">
 
-        <h2>Student Academic Overview</h2>
+        <h2>Student GATE Preparation Overview</h2>
 
         <p>
             View registered students, their subjects and learning topics.
@@ -227,8 +240,8 @@
             <thead>
                 <tr>
                     <th>Student</th>
-                    <th>Branch</th>
-                    <th>Semester</th>
+                    <th>GATE Paper</th>
+                    <th>Target Year</th>
                     <th>Subject</th>
                     <th>Topic</th>
                     <th>Difficulty</th>
@@ -279,10 +292,12 @@
                             Sessions
                         </a>
 
-                        <a class="small-btn"
-                           href="/topic/{{ row[6] }}/questions">
-                            Questions
-                        </a>
+                        {% if session.get('role') == 'admin' %}
+                            <a class="small-btn"
+                               href="/topic/{{ row[6] }}/questions">
+                                Questions
+                            </a>
+                        {% endif %}
 
                         <a class="small-btn"
                            href="/student/{{ row[0] }}/topic/{{ row[6] }}/quiz">
@@ -312,7 +327,7 @@
             <h3>No students registered yet.</h3>
             <p>Register your first student to get started.</p>
 
-            <a href="/register" class="btn">
+            <a href="{{ url_for('admin_add_student') }}" class="btn">
                 Register Student
             </a>
         </div>
@@ -348,5 +363,6 @@
 
 </div>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>

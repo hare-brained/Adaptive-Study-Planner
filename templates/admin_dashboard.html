@@ -307,6 +307,7 @@
             }
         }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
@@ -328,6 +329,9 @@
 
         <a href="/students" class="nav-link">
             ♙ Students
+        </a>
+        <a href="{{ url_for('manage_gate_curriculum') }}" class="nav-link">
+            ▦ GATE Curriculum
         </a>
 
         <div class="sidebar-label">ACADEMIC MANAGEMENT</div>
@@ -398,6 +402,9 @@
             <div class="panel">
 
                 <h3 class="section-title">Recently Registered Students</h3>
+                <p>
+                    <a href="{{ url_for('students') }}">Open Student Management to search, view, or delete student accounts.</a>
+                </p>
 
                 <div class="table-wrapper">
 
@@ -405,8 +412,8 @@
                         <thead>
                             <tr>
                                 <th>Name</th>
-                                <th>Department</th>
-                                <th>Semester</th>
+                                <th>GATE Paper</th>
+                                <th>Target Year</th>
                                 <th>Email</th>
                             </tr>
                         </thead>
@@ -419,7 +426,7 @@
                                 <td>{{ student[3] }}</td>
                                 <td>
                                     <span class="semester">
-                                        S{{ student[4] }}
+                                        {{ student[4] or "Not set" }}
                                     </span>
                                 </td>
                                 <td>{{ student[2] }}</td>
@@ -444,10 +451,18 @@
                 <div class="quick-links">
 
                     <a href="/students" class="quick-link">
-                        <div class="quick-icon">👨‍🎓</div>
+                        <div class="quick-icon">🗑️</div>
                         <div>
-                            <strong>Manage Students</strong>
-                            <small>View registered students</small>
+                            <strong>Student Management</strong>
+                            <small>Search, manage, or delete student accounts</small>
+                        </div>
+                    </a>
+
+                    <a href="{{ url_for('students') }}" class="quick-link">
+                        <div class="quick-icon">✖</div>
+                        <div>
+                            <strong>Delete Student</strong>
+                            <small>Review the student and confirm permanent deletion</small>
                         </div>
                     </a>
 
@@ -467,7 +482,7 @@
                         </div>
                     </a>
 
-                    <a href="/register" class="quick-link">
+                    <a href="{{ url_for('admin_add_student') }}" class="quick-link">
                         <div class="quick-icon">＋</div>
                         <div>
                             <strong>Register Student</strong>
@@ -489,5 +504,6 @@
 
 </div>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>

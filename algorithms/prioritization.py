@@ -1,11 +1,23 @@
 
+import math
+
+
 def calculate_priority(risk, difficulty, days_to_exam):
 
     # Normalize topic difficulty (1 to 5)
     normalized_difficulty = (difficulty - 1) / 4
 
     # Normalize exam urgency (0 to 1)
-    urgency = 1 - min(max(days_to_exam, 0), 30) / 30
+    try:
+        days_to_exam = float(days_to_exam)
+    except (TypeError, ValueError):
+        days_to_exam = float("nan")
+
+    urgency = (
+        1 - min(max(days_to_exam, 0), 30) / 30
+        if math.isfinite(days_to_exam)
+        else 0
+    )
 
     # Calculate final priority
     priority = (

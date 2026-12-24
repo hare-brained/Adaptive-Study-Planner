@@ -243,15 +243,111 @@
     min-width: 0;
 }
 
+.session-browser {
+    margin: 28px 0 16px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.session[hidden],
+.day-heading[hidden] {
+    display: none !important;
+}
+
+.session-browser__heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.session-browser__heading h2 {
+    margin: 0;
+}
+
+.session-browser__count {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.session-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.session-filter {
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--forest);
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.session-filter[aria-pressed="true"] {
+    border-color: var(--forest);
+    background: var(--forest);
+    color: #FFFFFF;
+}
+
+.session-filter span {
+    margin-left: 4px;
+    opacity: 0.75;
+}
+
+.session-search {
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 14px;
+    padding: 10px 13px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+}
+
+.session-search:focus {
+    border-color: var(--sage);
+    outline: 3px solid var(--sage-light);
+}
+
+.session-no-results {
+    padding: 20px;
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    color: var(--muted);
+    text-align: center;
+}
+
 @media (max-width: 600px) {
     .engagement-grid {
         grid-template-columns: 1fr;
     }
 }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% include "_navigation.html" %}
 
 <div class="container">
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -264,6 +360,7 @@
 
     <div class="header">
         <h1>📚 My Weekly Study Timetable</h1>
+
         <form method="POST"
       action="{{ url_for('generate_timetable_route', student_id=student[0]) }}"
       style="margin: 20px 0;">
@@ -419,8 +516,8 @@
     <h3>🔄 Smart Timetable Adjustment</h3>
 
     <p>
-        Automatically detect missed sessions and find
-        suitable replacement time slots.
+        Automatically detect missed sessions and include sessions you skipped
+        when finding suitable replacement time slots.
     </p>
 
     <form method="POST"
@@ -428,7 +525,7 @@
               'automatic_reschedule',
               student_id=student[0]
           ) }}"
-          onsubmit="return confirm('Detect and automatically reschedule missed sessions?');">
+          onsubmit="return confirm('Detect missed sessions and reschedule missed or skipped sessions?');">
 
         <button type="submit" class="auto-reschedule-btn">
             🔄 Run Automatic Rescheduling
@@ -442,6 +539,37 @@
 
     {% if sessions %}
 
+        <section class="session-browser" aria-label="Find timetable sessions">
+            <div class="session-browser__heading">
+                <h2>Your Study Sessions</h2>
+                <span class="session-browser__count" id="sessionFilterCount"
+                      aria-live="polite"></span>
+            </div>
+
+            <label class="sr-only" for="sessionSearch">Search sessions</label>
+            <input class="session-search" id="sessionSearch" type="search"
+                   placeholder="Search by topic, subject, or date">
+
+            <div class="session-filters" role="group" aria-label="Filter sessions by status">
+                <button class="session-filter" type="button" data-status-filter="all"
+                        aria-pressed="true">All <span></span></button>
+                <button class="session-filter" type="button" data-status-filter="pending"
+                        aria-pressed="false">Pending <span></span></button>
+                <button class="session-filter" type="button" data-status-filter="in progress"
+                        aria-pressed="false">In Progress <span></span></button>
+                <button class="session-filter" type="button" data-status-filter="completed"
+                        aria-pressed="false">Completed <span></span></button>
+                <button class="session-filter" type="button" data-status-filter="skipped"
+                        aria-pressed="false">Skipped <span></span></button>
+                <button class="session-filter" type="button" data-status-filter="missed"
+                        aria-pressed="false">Missed <span></span></button>
+            </div>
+
+            <p class="session-no-results" id="sessionNoResults" hidden>
+                No sessions match these filters. Try another status or search term.
+            </p>
+        </section>
+
         {% set current_date = namespace(value='') %}
 
         {% for session in sessions %}
@@ -450,7 +578,7 @@
 
                 {% set current_date.value = session[1] %}
 
-                <h2 class="day-heading">
+                <h2 class="day-heading" data-session-date="{{ session[1] }}">
                     📅 {{ session[1] }}
                 </h2>
 
@@ -569,6 +697,72 @@ document.addEventListener("DOMContentLoaded", function () {
     const sessions = document.querySelectorAll(
         ".session[data-session-id]"
     );
+
+    const sessionCards = Array.from(sessions);
+    const sessionSearch = document.getElementById("sessionSearch");
+    const sessionFilterCount = document.getElementById("sessionFilterCount");
+    const sessionNoResults = document.getElementById("sessionNoResults");
+    const statusFilters = Array.from(
+        document.querySelectorAll("[data-status-filter]")
+    );
+
+    if (sessionSearch && sessionFilterCount && sessionNoResults) {
+        let activeStatus = "all";
+
+        statusFilters.forEach(function (filter) {
+            const status = filter.dataset.statusFilter;
+            const count = status === "all"
+                ? sessionCards.length
+                : sessionCards.filter(function (card) {
+                    return card.dataset.status.toLowerCase() === status;
+                }).length;
+            filter.querySelector("span").textContent = count;
+
+            filter.addEventListener("click", function () {
+                activeStatus = status;
+                statusFilters.forEach(function (button) {
+                    button.setAttribute(
+                        "aria-pressed",
+                        String(button === filter)
+                    );
+                });
+                filterSessions();
+            });
+        });
+
+        function filterSessions() {
+            const query = sessionSearch.value.trim().toLocaleLowerCase();
+            const visibleDates = new Set();
+            let visibleCount = 0;
+
+            sessionCards.forEach(function (card) {
+                const status = card.dataset.status.toLowerCase();
+                const matchesStatus =
+                    activeStatus === "all" || status === activeStatus;
+                const matchesSearch =
+                    card.textContent.toLocaleLowerCase().includes(query);
+                const isVisible = matchesStatus && matchesSearch;
+
+                card.hidden = !isVisible;
+                if (isVisible) {
+                    visibleCount += 1;
+                    visibleDates.add(card.dataset.sessionDate);
+                }
+            });
+
+            document.querySelectorAll(".day-heading[data-session-date]")
+                .forEach(function (heading) {
+                    heading.hidden = !visibleDates.has(heading.dataset.sessionDate);
+                });
+
+            sessionFilterCount.textContent =
+                visibleCount + (visibleCount === 1 ? " session shown" : " sessions shown");
+            sessionNoResults.hidden = visibleCount > 0;
+        }
+
+        sessionSearch.addEventListener("input", filterSessions);
+        filterSessions();
+    }
 
     if (!reminderToggle || !reminderMinutes ||
         !testReminder || !reminderStatus) {
@@ -847,5 +1041,6 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>

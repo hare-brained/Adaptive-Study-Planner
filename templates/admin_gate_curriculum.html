@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GATE Curriculum Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <style>
+        main { width: min(100% - 32px, 1180px); margin: 34px auto; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(280px,1fr)); gap: 18px; }
+        .card { padding: 22px; border: 1px solid var(--line); border-radius: 12px;
+                background: var(--surface); box-shadow: var(--shadow); }
+        label { display: block; margin: 12px 0 6px; font-weight: 600; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--line);
+                                  border-radius: 7px; background: white; }
+        textarea { min-height: 100px; }
+        button { margin-top: 14px; padding: 10px 16px; border: 0; border-radius: 7px;
+                 background: var(--forest); color: white; font-weight: 700; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin: 16px 0 30px; background: white; }
+        th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: left; }
+        .message { margin: 12px 0; color: var(--forest); }
+        .inline { display: flex; gap: 8px; align-items: center; }
+        .inline select { width: 90px; }
+    </style>
+</head>
+<body>
+{% include "_navigation.html" %}
+<main>
+    <h1>GATE Curriculum Management</h1>
+    <p>Manage GATE papers and their separate subject/topic trees. The initial seeded syllabus is for CS.</p>
+    {% if message %}<p class="message" role="status">{{ message }}</p>{% endif %}
+
+    <section class="grid">
+        <form class="card" method="post">
+            <h2>Add paper</h2>
+            <input type="hidden" name="action" value="add_paper">
+            <label for="paper_code">Paper code</label>
+            <input id="paper_code" name="paper_code" maxlength="4" required>
+            <label for="paper_name">Official paper name</label>
+            <input id="paper_name" name="paper_name" maxlength="120" required>
+            <button type="submit">Add paper</button>
+        </form>
+
+        <form class="card" method="post">
+            <h2>Add subject</h2>
+            <input type="hidden" name="action" value="add_subject">
+            <label for="paper_id">GATE paper</label>
+            <select id="paper_id" name="paper_id" required>
+                {% for paper in papers %}
+                {% if paper[4] %}
+                <option value="{{ paper[0] }}">{{ paper[1] }} — {{ paper[2] }}</option>
+                {% endif %}
+                {% endfor %}
+            </select>
+            <label for="subject_code">Subject code</label>
+            <input id="subject_code" name="subject_code" maxlength="20" required>
+            <label for="subject_name">Subject name</label>
+            <input id="subject_name" name="subject_name" maxlength="120" required>
+            <button type="submit">Add subject</button>
+        </form>
+
+        <form class="card" method="post">
+            <h2>Add topic and subtopics</h2>
+            <input type="hidden" name="action" value="add_topic">
+            <label for="subject_id">Subject</label>
+            <select id="subject_id" name="subject_id" required>
+                {% for subject in subjects %}
+                <option value="{{ subject[0] }}">{{ subject[1] }} · {{ subject[4] }}</option>
+                {% endfor %}
+            </select>
+            <label for="topic_name">Topic name</label>
+            <input id="topic_name" name="topic_name" maxlength="160" required>
+            <label for="difficulty">Difficulty (1–5)</label>
+            <select id="difficulty" name="difficulty">
+                {% for level in range(1, 6) %}<option value="{{ level }}">{{ level }}</option>{% endfor %}
+            </select>
+            <label for="duration_minutes">Estimated minutes</label>
+            <input id="duration_minutes" name="duration_minutes" type="number" min="15" max="480" value="60">
+            <label for="subtopics">Subtopics (one per line)</label>
+            <textarea id="subtopics" name="subtopics" required></textarea>
+            <button type="submit">Add topic</button>
+        </form>
+    </section>
+
+    <h2>Paper catalog</h2>
+    <table><thead><tr><th>Code</th><th>Paper</th><th>Curriculum status</th></tr></thead>
+        <tbody>{% for paper in papers %}
+        <tr><td>{{ paper[1] }}</td><td>{{ paper[2] }}</td>
+            <td>{% if paper[3] %}Curriculum available{% else %}Syllabus pending{% endif %}</td></tr>
+        {% endfor %}</tbody>
+    </table>
+
+    <h2>Subjects</h2>
+    <table><thead><tr><th>Paper</th><th>Subject and topic count</th><th>Update subject</th></tr></thead>
+        <tbody>{% for subject in subjects %}
+        <tr>
+            <td>{{ subject[1] }}</td>
+            <td>{{ subject[3] }} · {{ subject[4] }} ({{ subject[5] }} topics)</td>
+            <td><form class="inline" method="post">
+                <input type="hidden" name="action" value="update_subject">
+                <input type="hidden" name="subject_id" value="{{ subject[0] }}">
+                <input name="subject_code" maxlength="20" value="{{ subject[3] }}" required>
+                <input name="subject_name" maxlength="120" value="{{ subject[4] }}" required>
+                <button type="submit">Save</button>
+            </form></td>
+        </tr>
+        {% endfor %}</tbody>
+    </table>
+
+    <h2>Topic difficulty</h2>
+    <table><thead><tr><th>Paper</th><th>Subject</th><th>Topic</th><th>Difficulty</th><th>Update</th></tr></thead>
+        <tbody>{% for topic in topics %}
+        <tr>
+            <td>{{ topic[1] }}</td><td>{{ topic[2] }}</td><td>{{ topic[3] }}</td>
+            <td>{{ topic[4] }}</td>
+            <td><form class="inline" method="post">
+                <input type="hidden" name="action" value="update_difficulty">
+                <input type="hidden" name="topic_id" value="{{ topic[0] }}">
+                <select name="difficulty">{% for level in range(1, 6) %}
+                    <option value="{{ level }}" {% if topic[4] == level %}selected{% endif %}>{{ level }}</option>
+                    {% endfor %}</select>
+                <button type="submit">Save</button>
+            </form></td>
+        </tr>
+        {% endfor %}</tbody>
+    </table>
+</main>
+</body>
+</html>

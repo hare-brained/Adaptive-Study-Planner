@@ -1,5 +1,6 @@
 import sqlite3
 import os
+from database.gate_curriculum import initialize_gate_curriculum
 
 # Database file location
 BASE_DIR = os.path.dirname(
@@ -35,6 +36,7 @@ def initialize_database():
         schema = file.read()
 
     connection.executescript(schema)
+    initialize_gate_curriculum(connection)
 
     connection.commit()
     connection.close()

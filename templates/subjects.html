@@ -83,14 +83,16 @@
             margin-bottom: 15px;
         }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% include "_navigation.html" %}
 
 <nav>
     <h2>📚 Adaptive Study Planner</h2>
     <div>
-        <a href="/">Dashboard</a>
+        <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
         <a href="/students">Students</a>
     </div>
 </nav>
@@ -101,8 +103,8 @@
 
     <p>
         Student: <strong>{{ student[1] }}</strong>
-        | Branch: {{ student[2]|upper }}
-        | Semester: {{ student[3] }}
+        | GATE Paper: {{ student[2] or "Not selected" }}
+        | Target Year: {{ student[3] or "Not set" }}
     </p>
 
     <div class="card">
@@ -158,5 +160,6 @@
 
 </div>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>

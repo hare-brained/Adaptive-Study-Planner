@@ -98,9 +98,11 @@
             overflow-x: auto;
         }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% include "_navigation.html" %}
 
 <div class="container">
 
@@ -123,9 +125,8 @@
 
                 {% for topic in curriculum_topics %}
                     <option value="{{ topic[0] }}">
-                        {{ topic[1] }} - {{ topic[2] }}
-                        | Module {{ topic[3] }}
-                        | {{ topic[4] }}
+                        GATE {{ topic[1] }} · {{ topic[2] }} - {{ topic[3] }}
+                        | Topic {{ topic[5] }}
                     </option>
                 {% endfor %}
             </select>
@@ -203,7 +204,7 @@
                     <tr>
                         <td>{{ problem[0] }}</td>
                         <td>{{ problem[1] }}</td>
-                        <td>{{ problem[6] }}</td>
+                        <td>GATE {{ problem[7] }} · {{ problem[6] }}</td>
                         <td>{{ problem[5] }}</td>
                         <td>{{ problem[2] }}</td>
                         <td>{{ problem[3] }}/5</td>
@@ -224,5 +225,6 @@
 
 </div>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>

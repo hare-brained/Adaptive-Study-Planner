@@ -2,6 +2,8 @@
 import pandas as pd
 import joblib
 
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import (
     accuracy_score,
@@ -24,12 +26,15 @@ X_test = test_data.drop(columns=["target"])
 y_test = test_data["target"]
 
 # 3. Create the Decision Tree model
-model = DecisionTreeClassifier(
-    max_depth=5,
-    min_samples_leaf=10,
-    class_weight="balanced",
-    random_state=42
-)
+model = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("classifier", DecisionTreeClassifier(
+        max_depth=5,
+        min_samples_leaf=10,
+        class_weight="balanced",
+        random_state=42
+    ))
+])
 
 # 4. Train the model
 model.fit(X_train, y_train)

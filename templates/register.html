@@ -267,9 +267,14 @@
             }
         }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% set public_navigation = true %}
+{% set public_nav_target = 'login' %}
+{% set public_nav_label = 'Login' %}
+{% include "_navigation.html" %}
 
     <nav class="navbar">
         <div class="brand">Adaptive<span>.</span> Study Planner</div>
@@ -281,12 +286,11 @@
         <section class="intro">
             <div class="eyebrow">Your learning journey starts here</div>
 
-            <h1>Make learning <span>more personal.</span></h1>
+            <h1>Prepare for GATE <span>your way.</span></h1>
 
             <p>
-                Create your account and explore a learning experience
-                designed around your curriculum, academic progress
-                and individual learning needs.
+                Build a focused study plan around your GATE paper,
+                preparation timeline, and daily availability.
             </p>
 
             <div class="decor"></div>
@@ -296,7 +300,7 @@
 
             <div class="form-heading">
                 <h2>Create your account</h2>
-                <p>Enter your academic and account details below.</p>
+                <p>Tell us about your GATE goals and study routine.</p>
             </div>
 
             {% if message %}
@@ -330,36 +334,88 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="scheme_id">Academic Scheme</label>
-                    <select id="scheme_id" name="scheme_id" required>
-                        <option value="">Select scheme</option>
-                        {% for scheme in schemes %}
-                            <option value="{{ scheme[0] }}">{{ scheme[1] }}</option>
-                        {% endfor %}
-                    </select>
+                    <label for="phone_number">Phone Number</label>
+                    <input type="tel" id="phone_number" name="phone_number"
+                           autocomplete="tel" maxlength="24" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="department_id">Department</label>
-                    <select id="department_id" name="department_id" required>
-                        <option value="">Select department</option>
-                        {% for department in departments %}
-                            <option value="{{ department[0] }}">
-                                {{ department[1] }} ({{ department[2] }})
+                    <label for="paper_id">GATE Examination Paper</label>
+                    <select id="paper_id" name="paper_id" required>
+                        <option value="">Select your GATE paper</option>
+                        {% for paper in papers %}
+                            <option value="{{ paper[0] }}">
+                                {{ paper[1] }} — {{ paper[2] }}{% if not paper[3] %} (syllabus setup pending){% endif %}
                             </option>
                         {% endfor %}
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label for="semester">Current Semester</label>
-                    <select id="semester" name="semester" required>
-                        <option value="">Select semester</option>
-                        {% for i in range(1, 9) %}
-                            <option value="{{ i }}">Semester {{ i }}</option>
-                        {% endfor %}
+                    <label for="target_exam_year">Target GATE Year</label>
+                    <input type="number" id="target_exam_year" name="target_exam_year"
+                           min="{{ target_year }}"
+                           value="{{ target_year }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="target_exam_date">Target Examination Date (if known)</label>
+                    <input type="date" id="target_exam_date" name="target_exam_date"
+                           min="{{ today }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="preparation_start_date">Preparation Start Date</label>
+                    <input type="date" id="preparation_start_date"
+                           name="preparation_start_date" value="{{ today }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="daily_study_hours">Daily Available Study Hours</label>
+                    <input type="number" id="daily_study_hours" name="daily_study_hours"
+                           min="0.5" max="24" step="0.5" value="2" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="preferred_study_time">Preferred Study Time</label>
+                    <select id="preferred_study_time" name="preferred_study_time" required>
+                        <option>Morning</option><option>Afternoon</option>
+                        <option>Evening</option><option>Night</option>
+                        <option>Flexible</option>
                     </select>
                 </div>
+
+                <div class="form-group">
+                    <label for="preparation_level">Current Preparation Level</label>
+                    <select id="preparation_level" name="preparation_level" required>
+                        <option>Beginner</option><option>Intermediate</option>
+                        <option>Advanced</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="previous_attempt">Previous GATE Attempt</label>
+                    <select id="previous_attempt" name="previous_attempt" required>
+                        <option value="No">No</option><option value="Yes">Yes</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="previous_score">Previous GATE Score (optional)</label>
+                    <input type="number" id="previous_score" name="previous_score"
+                           min="0" max="1000" step="0.01">
+                </div>
+
+                <fieldset class="form-group" style="border:0">
+                    <legend>Days Available to Study</legend>
+                    {% for day in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] %}
+                    <label style="display:inline-flex;align-items:center;margin:8px 12px 0 0">
+                        <input type="checkbox" name="preferred_days" value="{{ day }}"
+                               {% if day in ["Monday", "Wednesday", "Friday"] %}checked{% endif %}>
+                        {{ day }}
+                    </label>
+                    {% endfor %}
+                </fieldset>
 
                 <div class="form-group">
                     <label for="password">Create Password</label>
@@ -411,7 +467,7 @@
     </main>
 
     <footer>
-        Adaptive Study Planner · KTU Academic Project 2026–2027
+        Adaptive Study Planner · GATE preparation
     </footer>
 
     <script>
@@ -428,6 +484,7 @@
         }
     </script>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>
 ```

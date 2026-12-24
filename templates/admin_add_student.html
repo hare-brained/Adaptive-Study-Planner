@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Student | Adaptive Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <style>
+        main {
+            width: min(100% - 32px, 900px);
+            margin: 36px auto;
+        }
+
+        .page-heading {
+            margin-bottom: 24px;
+        }
+
+        .page-heading p {
+            color: var(--muted);
+        }
+
+        .form-card {
+            padding: clamp(20px, 4vw, 36px);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+        }
+
+        .form-group {
+            margin-bottom: 19px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--forest);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            min-height: 46px;
+            padding: 13px 14px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: #FCFCFA;
+            color: var(--ink);
+            font-size: 14px;
+        }
+
+        .password-wrap {
+            position: relative;
+        }
+
+        .password-wrap input {
+            padding-right: 120px;
+        }
+
+        .password-wrap .password-toggle {
+            position: absolute;
+            top: 50%;
+            right: 8px;
+            margin: 0;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            color: var(--forest);
+        }
+
+        .form-actions {
+            margin-top: 8px;
+        }
+
+        .form-actions button {
+            width: 100%;
+            min-height: 48px;
+            border: 0;
+            border-radius: 9px;
+            background: var(--forest);
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .form-actions button:hover {
+            background: var(--forest-hover);
+        }
+
+        .cancel-link {
+            display: block;
+            margin-top: 18px;
+            color: var(--muted);
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .cancel-link:hover {
+            color: var(--forest);
+        }
+
+        .message {
+            margin-bottom: 20px;
+            padding: 14px 16px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--sage-light);
+            color: var(--forest);
+        }
+
+    </style>
+</head>
+<body>
+{% include "_navigation.html" %}
+
+<main>
+    <header class="page-heading">
+        <h1>Add Student</h1>
+        <p>Create an account and allocate a paper-specific GATE curriculum.</p>
+    </header>
+
+    <section class="form-card">
+        {% if message %}
+            <div class="message" role="status">{{ message }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('admin_add_student') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" maxlength="100"
+                           placeholder="Enter your full name"
+                           autocomplete="name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" maxlength="254"
+                           placeholder="Enter your email address"
+                           autocomplete="email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone_number">Phone Number</label>
+                    <input type="tel" id="phone_number" name="phone_number"
+                           autocomplete="tel" maxlength="24" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="paper_id">GATE Examination Paper</label>
+                    <select id="paper_id" name="paper_id" required>
+                        <option value="">Select your GATE paper</option>
+                        {% for paper in papers %}
+                            <option value="{{ paper[0] }}">{{ paper[1] }} — {{ paper[2] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="target_exam_year">Target GATE Year</label>
+                    <input type="number" id="target_exam_year" name="target_exam_year"
+                           min="{{ target_year }}" value="{{ target_year }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="target_exam_date">Target Exam Date (optional)</label>
+                    <input type="date" id="target_exam_date" name="target_exam_date"
+                           min="{{ today }}">
+                </div>
+                <div class="form-group">
+                    <label for="preparation_start_date">Preparation Start Date</label>
+                    <input type="date" id="preparation_start_date"
+                           name="preparation_start_date" value="{{ today }}">
+                </div>
+                <div class="form-group">
+                    <label for="daily_study_hours">Daily Study Hours</label>
+                    <input type="number" id="daily_study_hours" name="daily_study_hours"
+                           min="0.5" max="24" step="0.5" value="2" required>
+                </div>
+                <div class="form-group">
+                    <label for="preferred_study_time">Preferred Study Time</label>
+                    <select id="preferred_study_time" name="preferred_study_time" required>
+                        <option>Morning</option><option>Afternoon</option>
+                        <option>Evening</option><option>Night</option><option>Flexible</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="preparation_level">Preparation Level</label>
+                    <select id="preparation_level" name="preparation_level" required>
+                        <option>Beginner</option><option>Intermediate</option><option>Advanced</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="previous_attempt">Previous GATE Attempt</label>
+                    <select id="previous_attempt" name="previous_attempt" required>
+                        <option value="No">No</option><option value="Yes">Yes</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="previous_score">Previous GATE Score (optional)</label>
+                    <input type="number" id="previous_score" name="previous_score"
+                           min="0" max="1000" step="0.01">
+                </div>
+                <fieldset class="form-group" style="border:0">
+                    <legend>Available Study Days</legend>
+                    {% for day in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] %}
+                    <label style="display:inline-flex;align-items:center;margin:8px 12px 0 0">
+                        <input type="checkbox" name="preferred_days" value="{{ day }}"
+                               {% if day in ["Monday", "Wednesday", "Friday"] %}checked{% endif %}>
+                        {{ day }}
+                    </label>
+                    {% endfor %}
+                </fieldset>
+
+                <div class="form-group">
+                    <label for="password">Create Password</label>
+                    <div class="password-wrap">
+                        <input type="password" id="password" name="password"
+                               placeholder="Create a strong password"
+                               minlength="8" autocomplete="new-password" required>
+                    </div>
+                    <p class="hint">Use at least 8 characters.</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <div class="password-wrap">
+                        <input type="password" id="confirm_password"
+                               name="confirm_password"
+                               placeholder="Re-enter your password"
+                               minlength="8" autocomplete="new-password" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Create Student Account</button>
+            </div>
+        </form>
+        <a class="cancel-link" href="{{ url_for('students') }}">Cancel and return to Students</a>
+    </section>
+</main>
+
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
+</body>
+</html>

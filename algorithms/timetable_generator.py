@@ -569,7 +569,7 @@ def reschedule_session(student_id, session_id):
                     end.strftime("%H:%M")
                 ))
 
-        # Do not partially reschedule a missed session
+        # Do not partially reschedule a session
         if remaining_duration > 0:
             return False, (
                 f"Could not find enough available time. "
@@ -745,24 +745,24 @@ def auto_reschedule_missed_sessions(student_id):
     connection = get_connection()
     cursor = connection.cursor()
 
-    # Find all missed sessions
+    # Find all missed and skipped sessions
     cursor.execute("""
         SELECT session_id
         FROM study_sessions
         WHERE student_id = ?
-          AND status = 'Missed'
+          AND status IN ('Missed', 'Skipped')
         ORDER BY scheduled_date, start_time
     """, (student_id,))
 
-    missed_sessions = cursor.fetchall()
+    sessions_to_reschedule = cursor.fetchall()
 
     connection.close()
 
     rescheduled_count = 0
     failed_count = 0
 
-    # Reschedule each missed session
-    for session in missed_sessions:
+    # Reschedule each missed or skipped session
+    for session in sessions_to_reschedule:
 
         session_id = session[0]
 
@@ -779,5 +779,5 @@ def auto_reschedule_missed_sessions(student_id):
     return {
         "rescheduled": rescheduled_count,
         "failed": failed_count,
-        "total": len(missed_sessions)
+        "total": len(sessions_to_reschedule)
     }

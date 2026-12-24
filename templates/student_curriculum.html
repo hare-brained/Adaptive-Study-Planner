@@ -112,6 +112,15 @@
             color: white;
         }
 
+        .nav-link-danger {
+            color: #E5B5A4;
+        }
+
+        .nav-link-danger:hover {
+            background: #5B3F37;
+            color: white;
+        }
+
         .nav-icon {
             width: 20px;
             text-align: center;
@@ -529,6 +538,23 @@
             background: var(--forest-dark);
         }
 
+        .flash-message {
+            margin: 0 0 16px;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .flash-message.success {
+            background: var(--sage-light);
+            color: var(--forest);
+        }
+
+        .flash-message.warning {
+            background: var(--terracotta-light);
+            color: var(--terracotta-dark);
+        }
+
         .empty {
             text-align: center;
             padding: 40px 20px;
@@ -761,9 +787,11 @@
             }
         }
     </style>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 </head>
 
 <body>
+{% include "_navigation.html" %}
 
 <!-- SIDEBAR -->
 
@@ -841,6 +869,12 @@
             Sign Out
         </a>
 
+        <a href="{{ url_for('delete_student_account', student_id=student[0]) }}"
+           class="nav-link nav-link-danger">
+            <span class="nav-icon">×</span>
+            Delete My Account
+        </a>
+
     </div>
 
 </aside>
@@ -875,29 +909,27 @@
 
         <div class="welcome-content">
 
-            <div class="welcome-label">
-                YOUR LEARNING JOURNEY
-            </div>
+            <div class="welcome-label">YOUR GATE PREPARATION</div>
 
             <h1>Welcome back, {{ student[1] }}! 👋</h1>
 
             <p>
-                Keep learning, stay consistent and make progress
-                towards your academic goals.
+                Follow your personalized plan, strengthen priority topics,
+                and keep making progress toward GATE {{ student[5] }}.
             </p>
 
             <div class="welcome-tags">
 
                 <span class="tag">
-                    🎓 {{ student[6] or student[3] }}
+                    🎓 GATE {{ student[3] }} · {{ student[4] }}
                 </span>
 
                 <span class="tag">
-                    📖 Semester {{ student[4] }}
+                    📅 Target year {{ student[5] }}
                 </span>
 
                 <span class="tag">
-                    📋 {{ student[5] or "Scheme not specified" }}
+                    ⏳ {% if days_remaining is not none %}{{ days_remaining }} days remaining{% else %}Exam date not set{% endif %}
                 </span>
 
             </div>
@@ -962,7 +994,62 @@
 
         </div>
 
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Daily Study Time</span>
+                <span class="stat-icon icon-green">◷</span>
+            </div>
+            <h2>{{ student[7] }}h</h2>
+            <small>Available each study day</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Weak Topics</span>
+                <span class="stat-icon icon-orange">!</span>
+            </div>
+            <h2>{{ weak_topics|length }}</h2>
+            <small>Latest assessment below 50%</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Strong Topics</span>
+                <span class="stat-icon icon-green">✓</span>
+            </div>
+            <h2>{{ strong_topics|length }}</h2>
+            <small>Latest assessment at least 80%</small>
+        </div>
+
     </section>
+
+    {% if latest_topic_assessments %}
+    <section class="section">
+        <div class="section-heading">
+            <div>
+                <h2>Assessment-based topic status</h2>
+                <p>Strong, moderate, and weak labels use each topic's latest recorded score.</p>
+            </div>
+        </div>
+        <div class="subject-grid">
+            {% for item in weak_topics %}
+            <article class="subject-card">
+                <div class="subject-code">WEAK · {{ item[1] }}</div>
+                <h3>{{ item[0] }}</h3>
+                <div class="subject-meta">{{ "%.1f"|format(item[2] / item[3] * 100) }}% latest score</div>
+            </article>
+            {% endfor %}
+            {% for item in strong_topics %}
+            <article class="subject-card">
+                <div class="subject-code">STRONG · {{ item[1] }}</div>
+                <h3>{{ item[0] }}</h3>
+                <div class="subject-meta">{{ "%.1f"|format(item[2] / item[3] * 100) }}% latest score</div>
+            </article>
+            {% endfor %}
+        </div>
+        <p>{{ moderate_topics|length }} moderate topic(s) are in the 50–79.9% range.</p>
+    </section>
+    {% endif %}
 
 
     <!-- OVERALL PROGRESS -->
@@ -1176,7 +1263,7 @@
         <div>
             <h2>Learning-Gap Analysis</h2>
             <p>
-                AI-powered analysis of your topic-wise academic risk
+                Model-estimated topic learning gaps for your GATE preparation
             </p>
         </div>
 
@@ -1185,6 +1272,25 @@
             🤖 ML Insights
         </span>
     </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}" role="status">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <p>
+        Generate topic-level learning-risk estimates from your assessment,
+        quiz, study-session, topic-difficulty, and exam-date data.
+    </p>
+    <form method="POST"
+          action="{{ url_for('refresh_student_predictions', student_id=student[0]) }}">
+        <button type="submit" class="view-btn">
+            Generate / Refresh ML Predictions
+        </button>
+    </form>
 
     {% if total_predictions > 0 %}
 
@@ -1300,7 +1406,8 @@
         ">
             Showing the latest available prediction for each topic.
             These are model estimates, not guaranteed academic outcomes.
-            The average risk is calculated across available topic predictions.
+            Evaluation uses synthetic preparation data and has not been
+            validated against real GATE outcomes.
         </p>
 
     {% else %}
@@ -1314,19 +1421,9 @@
             <h3>No Learning-Gap Predictions Yet</h3>
 
             <p>
-                Complete diagnostic quizzes and topic assessments
-                to build your learning history. Your ML prediction
-                results will appear here when available.
+                Complete at least one topic assessment to generate predictions.
+                Optional measurements are median-imputed when unavailable.
             </p>
-
-            <a href="{{ url_for(
-                'prediction_history',
-                student_id=student[0]
-            ) }}"
-               class="view-btn"
-               style="margin-top: 17px;">
-                View Prediction History →
-            </a>
 
         </div>
 
@@ -1415,7 +1512,7 @@
 
             <div>
                 <h2>My Subjects</h2>
-                <p>Your semester-wise allocated curriculum</p>
+                <p>Subjects and topics for your selected GATE paper</p>
             </div>
 
             <span class="tag"
@@ -1498,8 +1595,12 @@
             <h3>Curriculum allocation pending</h3>
 
             <p>
-                Subjects for this semester have not yet been added
-                to the central curriculum.
+            {% if student[9] %}
+                This paper's subject curriculum has not been added yet.
+                Your account will not be shown another paper's subjects.
+            {% else %}
+                No subjects are currently allocated to this paper.
+            {% endif %}
             </p>
 
         </div>
@@ -1510,10 +1611,11 @@
 
 
     <footer>
-        Adaptive Study Planner · KTU CSE Project 2026–2027
+        Adaptive Study Planner · GATE preparation
     </footer>
 
 </main>
 
+<script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
 </body>
 </html>
